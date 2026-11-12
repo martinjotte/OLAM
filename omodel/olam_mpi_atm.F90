@@ -704,7 +704,7 @@ subroutine mpi_send_w(scalars,                                         &
                       rvara6,   rvara7,   rvara8,   rvara9,   rvara10, &
                       rvara11,  rvara12,  rvara13,  rvara14,  rvara15, &
                       rvara16,  rvara17,  rvara18,  rvara19,  rvara20, &
-                      r1dvara1, r1dvara2, r1dvara3, r1dvara4, r1dvara5,&
+                      r1dvara1, r1dvara2, r1dvara3, r1dvara4, d1dvara1,&
                       dvara1,   dvara2,   i1dvara1, i1dvara2, i1dvara3,&
                       svara1,   svara2,   svara3,   svara4,   svara5,  &
                       swvar1,   swvar2,   swvar3,   swvar4,   swvar5   )
@@ -726,6 +726,7 @@ subroutine mpi_send_w(scalars,                                         &
 
   real(r8), optional, intent(in) :: dvara1 (mza,mwa)
   real(r8), optional, intent(in) :: dvara2 (mza,mwa)
+  real(r8), optional, intent(in) :: d1dvara1   (mwa)
 
   real, optional, contiguous, intent(in) :: svara1(:,:)
   real, optional, contiguous, intent(in) :: svara2(:,:)
@@ -758,7 +759,6 @@ subroutine mpi_send_w(scalars,                                         &
   real, optional, intent(in) :: r1dvara2(mwa)
   real, optional, intent(in) :: r1dvara3(mwa)
   real, optional, intent(in) :: r1dvara4(mwa)
-  real, optional, intent(in) :: r1dvara5(mwa)
 
   integer, optional, intent(in) :: i1dvara1(mwa)
   integer, optional, intent(in) :: i1dvara2(mwa)
@@ -952,8 +952,8 @@ subroutine mpi_send_w(scalars,                                         &
                 send_w(jsend)%buff,send_w(jsend)%nbytes,ipos,MPI_COMM_WORLD,ierr)
         endif
 
-        if (present(r1dvara5)) then
-           call MPI_Pack(r1dvara5(iw),1,MPI_REAL, &
+        if (present(d1dvara1)) then
+           call MPI_Pack(d1dvara1(iw),1,MPI_REAL8, &
                 send_w(jsend)%buff,send_w(jsend)%nbytes,ipos,MPI_COMM_WORLD,ierr)
         endif
 
@@ -1219,7 +1219,7 @@ subroutine mpi_recv_w(scalars,                                         &
                       rvara6,   rvara7,   rvara8,   rvara9,   rvara10, &
                       rvara11,  rvara12,  rvara13,  rvara14,  rvara15, &
                       rvara16,  rvara17,  rvara18,  rvara19,  rvara20, &
-                      r1dvara1, r1dvara2, r1dvara3, r1dvara4, r1dvara5,&
+                      r1dvara1, r1dvara2, r1dvara3, r1dvara4, d1dvara1,&
                       dvara1,   dvara2,   i1dvara1, i1dvara2, i1dvara3,&
                       svara1,   svara2,   svara3,   svara4,   svara5,  &
                       swvar1,   swvar2,   swvar3,   swvar4,   swvar5   )
@@ -1241,6 +1241,7 @@ subroutine mpi_recv_w(scalars,                                         &
 
   real(r8), optional, intent(inout) :: dvara1 (mza,mwa)
   real(r8), optional, intent(inout) :: dvara2 (mza,mwa)
+  real(r8), optional, intent(inout) :: d1dvara1   (mwa)
 
   real, optional, contiguous, intent(inout) :: svara1(:,:)
   real, optional, contiguous, intent(inout) :: svara2(:,:)
@@ -1273,7 +1274,6 @@ subroutine mpi_recv_w(scalars,                                         &
   real, optional, intent(inout) :: r1dvara2(mwa)
   real, optional, intent(inout) :: r1dvara3(mwa)
   real, optional, intent(inout) :: r1dvara4(mwa)
-  real, optional, intent(inout) :: r1dvara5(mwa)
 
   integer, optional, intent(inout) :: i1dvara1(mwa)
   integer, optional, intent(inout) :: i1dvara2(mwa)
@@ -1466,9 +1466,9 @@ subroutine mpi_recv_w(scalars,                                         &
                 r1dvara4(iw),1,MPI_REAL,MPI_COMM_WORLD,ierr)
         endif
 
-        if (present(r1dvara5)) then
+        if (present(d1dvara1)) then
            call MPI_Unpack(recv_w(jrecv)%buff,recv_w(jrecv)%nbytes,ipos, &
-                r1dvara5(iw),1,MPI_REAL,MPI_COMM_WORLD,ierr)
+                d1dvara1(iw),1,MPI_REAL8,MPI_COMM_WORLD,ierr)
         endif
 
         if (present(i1dvara1)) then

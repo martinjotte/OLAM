@@ -106,7 +106,7 @@ subroutine shdf5_open(locfn, access, idelete, serial)
   implicit none (external, type)
 
   character(*),      intent(in) :: locfn   ! file name
-  character(1),      intent(in) :: access  ! File access ('R' or 'W')
+  character(1),      intent(in) :: access  ! File access ('R', 'W', or 'A')
                                            ! read, write, or append
   integer, optional, intent(in) :: idelete ! If W, overwrite file if exists?
                                            !    1=yes, 0=no
@@ -119,9 +119,9 @@ subroutine shdf5_open(locfn, access, idelete, serial)
   logical                       :: ierror  ! Error opening file
   logical                       :: idel    ! Delete existing file flag
 
-  if (access /= 'R' .and. access /= 'W') then
+  if (access /= 'R' .and. access /= 'W' .and. access /= 'A') then
      write(io6,*) 'Error in shdf5_open:'
-     write(io6,*) '   Access must be either R or W.'
+     write(io6,*) '   Access must be either R, W, or A.'
      write(io6,*) 'Returning to model without opening ' // trim(locfn)
      return
   endif

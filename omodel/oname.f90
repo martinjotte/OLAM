@@ -1,15 +1,17 @@
-subroutine read_nl(file)
+subroutine read_nl(file, nl)
 
-  use oname_coms,   only: nl, cmdlne_runtype, cmdlne_fields, numcf
+  use oname_coms,   only: oname_vars, cmdlne_runtype, cmdlne_fields, numcf
   use max_dims,     only: pathlen
   use mem_para,     only: olam_mpi_barrier, myrank
 
   implicit none
 
-  character(*), intent(in) :: file
-  character(pathlen)       :: fs
-  integer                  :: il, ios
-  logical                  :: fexists
+  character(*),      intent(in)  :: file
+  type (oname_vars), intent(out) :: nl
+
+  character(pathlen) :: fs
+  integer            :: il, ios
+  logical            :: fexists
 
   namelist /OLAMIN/ nl
 
@@ -64,7 +66,7 @@ subroutine read_nl(file)
      nl%runtype = cmdlne_runtype
   endif
 
-  deallocate(cmdlne_fields)
+  if (allocated(cmdlne_fields)) deallocate(cmdlne_fields)
 
 end subroutine read_nl
 
@@ -87,7 +89,7 @@ subroutine copy_nl()
                          nzp, mdomain, itopoflg, ibathflg, nxp, &
                          ngrdll, grdrad, grdlat, grdlon, deltax, ndz, hdz, dz, &
                          current_time, initial_time, init_nans, do_chem, &
-                         nrk_wrtv, nrk_scal, topodb_cutoff
+                         nrk_wrtv, nrk_scal, topodb_cutoff, force_phys_update
 
   use micro_coms,  only: miclevel, icloud, idriz, irain, ipris, isnow, iaggr, &
                          igraup, ihail, iccn, igccn, iifn, &
@@ -284,6 +286,8 @@ subroutine copy_nl()
   cfracrh2      = nl%cfracrh2
   cfraccup      = nl%cfraccup
   confrq        = nl%confrq
+
+  force_phys_update = nl%force_phys_update
 
   miclevel      = nl%miclevel
   icloud        = nl%icloud

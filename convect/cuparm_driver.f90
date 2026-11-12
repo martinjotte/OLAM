@@ -6,7 +6,7 @@ subroutine cuparm_driver()
   use module_cu_kfeta,  only: cuparm_kfeta, kf_lutab
   use module_cu_tiedtke,only: cuparm_tiedtke
   use misc_coms,        only: io6, time_istp8, time_istp8p, nqparm, confrq, &
-                              dtlm, mstp, runtype, iparallel
+                              dtlm, mstp, runtype, iparallel, force_phys_update
   use mem_ijtabs,       only: itab_w, jtab_w, mrl_begl, istp, mrls, jtw_prog, jtw_wadj
   use mem_cuparm,       only: thsrc, rtsrc, aconpr, conprr, kstabi, &
                               kcutop, kcubot, qwcon, iactcu, cbmf, cddf, kddtop, &
@@ -43,8 +43,8 @@ subroutine cuparm_driver()
 
 ! Check whether it is time to update cumulus parameterization tendencies
 
-  if ((istp == 1 .and. mod(time_istp8p, confrq) < dtlm) .or. &
-      (istp == 1 .and. mstp == 0 .and. runtype == 'HISTREGRID')) then
+  if ( (istp == 1 .and. mod(time_istp8p, confrq) < dtlm) .or. &
+       (istp == 1 .and. force_phys_update) ) then
 
 ! Print message that cumulus parameterization is being computed
 

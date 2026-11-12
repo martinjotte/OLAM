@@ -24,7 +24,7 @@ subroutine radiate()
   use mem_basic,    only: theta, tair
   use consts_coms,  only: stefan, pio180, eradi, r8
   use misc_coms,    only: io6, time8p, time_istp8, radfrq, ilwrtyp, do_chem, &
-                          iswrtyp, dtlong, iparallel, mstp, runtype
+                          iswrtyp, dtlong, iparallel, mstp, runtype, force_phys_update
   use mem_grid,     only: lpw, mza, wnx, wny, wnz, lsw, nsw_max
   use therm_lib,    only: qtk
   use mem_para,     only: myrank
@@ -54,8 +54,8 @@ subroutine radiate()
 
   ! Check whether it is time to update radiative fluxes and heating rates
 
-  if ((istp == 1 .and. mod(time8p, radfrq) < dtlong) .or. &
-      (istp == 1 .and. mstp == 0 .and. runtype == 'HISTREGRID')) then
+  if ( (istp == 1 .and. mod(time8p, radfrq) < dtlong) .or. &
+       (istp == 1 .and. force_phys_update) ) then
 
      ! Print message that radiative transfer is being computed
 

@@ -78,6 +78,7 @@ Module misc_coms
   real(r8) :: frqstate
   real(r8) :: radfrq
   real(r8) :: confrq
+  logical  :: force_phys_update = .false.
 
   real :: ubmin
   real :: topref

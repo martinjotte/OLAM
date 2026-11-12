@@ -2,7 +2,7 @@ subroutine timestep()
 
 use misc_coms,   only: time8, time_istp8, time_istp8p, time_bias, &
                        nqparm, initial, ilwrtyp, iswrtyp, dtsm, i_o3, &
-                       iparallel, s1900_init, s1900_sim, do_chem
+                       iparallel, s1900_init, s1900_sim, do_chem, force_phys_update
 use mem_ijtabs,  only: nstp, istp, mrls, mrl_begl, mrl_endl
 use mem_nudge,   only: nudflag, nudnxp, o3nudflag
 use mem_grid,    only: mza, mwa
@@ -106,6 +106,10 @@ do jstp = 1,nstp  ! nstp = no. of finest-grid-level aco steps in dtlm
       if (ilwrtyp + iswrtyp > 0) then
          call radiate()
       endif
+
+      ! make sure radiation/convection is forced to be activated only on the first
+      ! timestep with the force_phys_update option
+      force_phys_update = .false.
 
       if (isfcl > 0) then
          call surface_driver()

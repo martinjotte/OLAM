@@ -482,6 +482,10 @@
    NL%CFRACRH2 = 1.3   ! Upper RH threshold for linear rh formula
    NL%CFRACCUP = 0.7   ! Upper bound on cloud fraction with SGS convection
 
+   NL%FORCE_PHYS_UPDATE = .false.  ! On a HISTORY restart, force radiation and cumulus
+                                   ! tendencies to be recomputed even if they normally
+                                   ! would not be recomputed this timestep.
+
  !--------------------------------------------------------------------------
  ! Cumulus parameterization parameters
  !--------------------------------------------------------------------------

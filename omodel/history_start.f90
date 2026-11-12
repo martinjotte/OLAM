@@ -69,9 +69,10 @@ subroutine hist_read()
 
   use mem_grid,    only: nwa, nva, nma, mwa, mva, mma, mza, lpv, &
                          vnxo2, vnyo2, vnzo2, lpw
-  use mem_ijtabs,  only: itab_w, itab_v, itab_m, jtab_v, jtv_prog
+  use mem_ijtabs,  only: itab_w, itab_v, itab_m, jtab_v, jtv_prog, mrls
   use misc_coms,   only: io6, runtype, iparallel, confrq, radfrq, &
-                         time_istp8p, dtlm
+                         time_istp8p, dtlm, force_phys_update, nqparm, &
+                         ilwrtyp, iswrtyp
   use mem_basic,   only: vc, vmc, wc, wmc, rho, vxe, vye, vze
   use var_tables,  only: num_var, vtab_r, get_vtab_dims
   use hdf5_utils,  only: shdf5_info, shdf5_irec
@@ -103,6 +104,52 @@ subroutine hist_read()
 
   nvcnt =  0
 
+  if (runtype == "HISTORY") then
+
+     if (any( nqparm(1:mrls) > 0 )) then
+
+        ndims = -1
+        call shdf5_info("THSRC", ndims, idims)
+        if (ndims < 0) then
+           force_phys_update = .true.
+           write(io6,*)
+           write(io6,*) "Convective tendencies are not stored in history file."
+           write(io6,*) "Will recompute physics tendencies on restart."
+        endif
+     endif
+
+     if (ilwrtyp > 0) then
+        ndims = -1
+        call shdf5_info("FTHRD_LW", ndims, idims)
+        if (ndims < 0) then
+           force_phys_update = .true.
+           write(io6,*)
+           write(io6,*) "Longwave tendencies are not stored in history file."
+           write(io6,*) "Will recompute physics tendencies on restart."
+        endif
+     endif
+
+     if (iswrtyp > 0) then
+        ndims = -1
+        call shdf5_info("FTHRD_SW", ndims, idims)
+        if (ndims < 0) then
+           force_phys_update = .true.
+           write(io6,*)
+           write(io6,*) "Shortwave tendencies are not stored in history file."
+           write(io6,*) "Will recompute physics tendencies on restart."
+        endif
+     endif
+
+  endif
+
+  write(io6,*)
+
+  if (runtype == "HISTREGRID") then
+
+     force_phys_update = .true.
+
+  endif
+
   ! Loop through all variables in the model vtables
 
   do nv = 1, num_var
@@ -124,12 +171,12 @@ subroutine hist_read()
 
         ! Don't read CUPARM variables if they will be recomputed this timestep
         if ( vtab_r(nv)%type == "cup" ) then
-           if ( mod(time_istp8p, confrq) < dtlm ) cycle
+           if ( mod(time_istp8p, confrq) < dtlm .or. force_phys_update) cycle
         endif
 
         ! Don't read RADIATION variables if they will be recomputed this timestep
         if ( vtab_r(nv)%type == "rad" ) then
-           if ( mod(time_istp8p, radfrq) < dtlm ) cycle
+           if ( mod(time_istp8p, radfrq) < dtlm .or. force_phys_update) cycle
         endif
 
      endif ! runtype /= 'PLOTONLY'

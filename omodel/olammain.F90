@@ -123,7 +123,7 @@ program main
 
   if (myrank == 0) write(*,*) 'OLAM input namelist file: ',trim(name_name)
   if (myrank == 0) write(*,'(/,a)') 'olammain calling namelist read'
-  call read_nl(name_name)
+  call read_nl(name_name, nl)
 
 ! If run is parallel, default choice is to attach output unit io6 to separate files
 

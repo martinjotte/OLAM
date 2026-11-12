@@ -253,13 +253,15 @@ Module oname_coms
      real    :: cfracrh2 = 1.1
      real    :: cfraccup = 0.7
 
+     logical :: force_phys_update = .false.
+
 !!    CUMULUS PARAMETERIZATION PARAMETERS
 
      integer :: nqparm(maxgrds) = 0
      integer :: conv_uv_mix     = 0
      integer :: conv_tracer_mix = 0
 
-     real(r8) :: confrq          = 1800.0_r8
+     real(r8) :: confrq         = 1800.0_r8
 
 !!    EDDY DIFFUSION PARAMETERS
 

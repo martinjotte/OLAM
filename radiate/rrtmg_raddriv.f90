@@ -817,7 +817,7 @@ subroutine update_rrtmg_lw_intermediate( iw, ka, lsw )
   ! Change in upward longwave at surface overlaps
   do ks = 1, lsw
      emiss             = 1. - rlong_albedo_ks(ks)
-     DTsfc        (ks) = (rlongup_ks(ks) / (emiss * stefan))**0.25 - Tskin_rad(ks,iw)
+     DTsfc        (ks) = sqrt( sqrt( rlongup_ks(ks) / (emiss * stefan) ) ) - Tskin_rad(ks,iw)
      ulong_cur_sfc(ks) = ulong_sfc(ks,iw) + DTsfc(ks) * Dulong_sfc_DT(ks,iw)
   enddo
 
