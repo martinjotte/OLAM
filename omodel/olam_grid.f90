@@ -858,7 +858,7 @@ end subroutine gridset_print
 
 subroutine gridfile_write()
 
-  use max_dims,   only: maxngrdll, pathlen
+  use max_dims,   only: maxgrds, maxngrdll, pathlen
   use misc_coms,  only: io6, ngrids, gridfile, mdomain, nzp, nxp, &
                         iclobber, itopoflg, deltax, ndz, hdz, dz, &
                         ngrdll, grdrad, grdlat, grdlon, ibathflg
@@ -938,17 +938,17 @@ subroutine gridfile_write()
   endif
 
   ndims    = 1
-  idims(1) = ngrids
+  idims(1) = maxngrdll
 
   call shdf5_orec(ndims, idims, 'NGRDLL' , ivar1=ngrdll)
 
   ndims    = 2
-  idims(1) = ngrids
+  idims(1) = maxgrds
   idims(2) = maxngrdll
 
-  call shdf5_orec(ndims, idims, 'GRDRAD' ,rvar2=grdrad(1:ngrids,:))
-  call shdf5_orec(ndims, idims, 'GRDLAT', rvar2=grdlat(1:ngrids,:))
-  call shdf5_orec(ndims, idims, 'GRDLON', rvar2=grdlon(1:ngrids,:))
+  call shdf5_orec(ndims, idims, 'GRDRAD' ,rvar2=grdrad)
+  call shdf5_orec(ndims, idims, 'GRDLAT', rvar2=grdlat)
+  call shdf5_orec(ndims, idims, 'GRDLON', rvar2=grdlon)
 
   ! Write the grid dimensions
 
@@ -1488,7 +1488,7 @@ end subroutine gridfile_write
 
 subroutine gridfile_read_pd()
 
-  use max_dims,   only: maxngrdll, pathlen
+  use max_dims,   only: maxgrds, maxngrdll, pathlen
   use misc_coms,  only: io6, ngrids, gridfile, mdomain, nzp, nxp, &
                         itopoflg, ibathflg, deltax, ndz, hdz, dz, &
                         ngrdll, grdrad, grdlat, grdlon
@@ -1526,12 +1526,13 @@ subroutine gridfile_read_pd()
 
   logical :: exans
 
-  integer, allocatable :: ngrdll0(:)
-  real,    allocatable :: grdrad0(:,:)
-  real,    allocatable :: grdlat0(:,:)
-  real,    allocatable :: grdlon0(:,:)
-  real,    allocatable :: hdz0(:)
-  real,    allocatable :: dz0(:)
+  integer :: ngrdll0(maxgrds)
+  real    :: grdrad0(maxgrds,maxngrdll)
+  real    :: grdlat0(maxgrds,maxngrdll)
+  real    :: grdlon0(maxgrds,maxngrdll)
+
+  real, allocatable :: hdz0(:)
+  real, allocatable :: dz0 (:)
 
   ! Scratch arrays for copying input
 
@@ -1594,11 +1595,6 @@ subroutine gridfile_read_pd()
      call shdf5_irec(ndims, idims, 'NUDNXP'  , ivars=nudnxp0)
   endif
 
-  allocate( ngrdll0 (ngrids0) )
-  allocate( grdrad0 (ngrids0, maxngrdll) )
-  allocate( grdlat0 (ngrids0, maxngrdll) )
-  allocate( grdlon0 (ngrids0, maxngrdll) )
-
   if (ndz0 > 1) then
      allocate( hdz0(ndz0))
      allocate( dz0 (ndz0))
@@ -1609,12 +1605,12 @@ subroutine gridfile_read_pd()
   endif
 
   ndims    = 1
-  idims(1) = ngrids0
+  idims(1) = maxgrds
 
   call shdf5_irec(ndims, idims, 'NGRDLL' , ivar1=ngrdll0)
 
   ndims    = 2
-  idims(1) = ngrids0
+  idims(1) = maxgrds
   idims(2) = maxngrdll
 
   call shdf5_irec(ndims, idims, 'GRDRAD', rvar2=grdrad0)
@@ -1712,8 +1708,6 @@ subroutine gridfile_read_pd()
      stop 'stop - gridfile mismatch'
 
   endif
-
-  deallocate (ngrdll0, grdrad0, grdlat0, grdlon0)
 
   ! Read the grid dimensions
 

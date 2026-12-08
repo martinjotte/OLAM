@@ -1465,8 +1465,8 @@ subroutine ctrlvols_hex()
      lpm(im) = lpm(imp)
   enddo
 
-  ! Save sfcg%area as sea-level sfcg%arw0
-  sfcg%arw0(:) = sfcg%area(:)
+  ! Initiaze surface cell area (expanded with height) to its sea-level value
+  sfcg%area(2:) = sfcg%arw0(2:)
 
   ! Loop over all SURFACE cells
 
@@ -1537,7 +1537,7 @@ subroutine ctrlvols_hex()
 
   ! Loop over all ATM grid columns
 
-  !$omp do private(iw,k,vmin,vmax,jv,iv,js,iwsfc,jasfc,kw)
+  !$omp do private(iw,k,vmin,vmax,jv,iv,js,iwsfc,jasfc,kw,ascl)
   do j = 1,jtab_w(jtw_grid)%jend; iw = jtab_w(jtw_grid)%iw(j)
 
      ! special at model top

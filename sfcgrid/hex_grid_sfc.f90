@@ -400,7 +400,9 @@ subroutine grid_geometry_hex_sfc()
      stop 'STOP U-V edges'
   endif
 
-  !dir$ novector
+  sfcg%arm0(2:) = 0.0
+  sfcg%arw0(2:) = 0.0
+
   do iv = 2, nvsfc
      im1 = itab_vsfc(iv)%imn(1)
      im2 = itab_vsfc(iv)%imn(2)
@@ -411,8 +413,8 @@ subroutine grid_geometry_hex_sfc()
      sfcg%arm0(im1) = sfcg%arm0(im1) + 2. * quarter_kite(1,iv)
      sfcg%arm0(im2) = sfcg%arm0(im2) + 2. * quarter_kite(2,iv)
 
-     sfcg%area(iw1) = sfcg%area(iw1) + quarter_kite(1,iv) + quarter_kite(2,iv)
-     sfcg%area(iw2) = sfcg%area(iw2) + quarter_kite(1,iv) + quarter_kite(2,iv)
+     sfcg%arw0(iw1) = sfcg%arw0(iw1) + quarter_kite(1,iv) + quarter_kite(2,iv)
+     sfcg%arw0(iw2) = sfcg%arw0(iw2) + quarter_kite(1,iv) + quarter_kite(2,iv)
   enddo
 
   !$omp parallel private(a,b,wsize,lwork,work,info)
@@ -468,16 +470,16 @@ subroutine grid_geometry_hex_sfc()
         iw2 = itab_wsfc(iw)%iwn(j2)
         iw1 = itab_wsfc(iw)%iwn(j1)
 
-        ! Fractional area of sfcg%area(iw) that is occupied by M and V sectors
+        ! Fractional area of sfcg%arw0(iw) that is occupied by M and V sectors
 
         if (itab_vsfc(ivn)%iwn(1) == iw1) then
-           itab_wsfc(iw)%farm(j1) = itab_wsfc(iw)%farm(j1) + quarter_kite(1,ivn) / sfcg%area(iw)
-           itab_wsfc(iw)%farm(j2) = itab_wsfc(iw)%farm(j2) + quarter_kite(2,ivn) / sfcg%area(iw)
+           itab_wsfc(iw)%farm(j1) = itab_wsfc(iw)%farm(j1) + quarter_kite(1,ivn) / sfcg%arw0(iw)
+           itab_wsfc(iw)%farm(j2) = itab_wsfc(iw)%farm(j2) + quarter_kite(2,ivn) / sfcg%arw0(iw)
         else
-           itab_wsfc(iw)%farm(j1) = itab_wsfc(iw)%farm(j1) + quarter_kite(2,ivn) / sfcg%area(iw)
-           itab_wsfc(iw)%farm(j2) = itab_wsfc(iw)%farm(j2) + quarter_kite(1,ivn) / sfcg%area(iw)
+           itab_wsfc(iw)%farm(j1) = itab_wsfc(iw)%farm(j1) + quarter_kite(2,ivn) / sfcg%arw0(iw)
+           itab_wsfc(iw)%farm(j2) = itab_wsfc(iw)%farm(j2) + quarter_kite(1,ivn) / sfcg%arw0(iw)
         endif
-        itab_wsfc(iw)%farv(j2) = (quarter_kite(1,ivn) + quarter_kite(2,ivn)) / sfcg%area(iw)
+        itab_wsfc(iw)%farv(j2) = (quarter_kite(1,ivn) + quarter_kite(2,ivn)) / sfcg%arw0(iw)
 
         ! Evaluate x,y coordinates of IW1 and IW2 points on polar stereographic plane
         ! tangent at IW
@@ -710,7 +712,7 @@ subroutine grid_geometry_hex_sfc()
      call plotback()
      call oplot_set(1)
      psiz = .035 / real(nxp) ! not good with nested grids
-     vsprd = .10 * sqrt(sfcg%area(nwsfc))
+     vsprd = .10 * sqrt(sfcg%arw0(nwsfc))
 
      do iv = 2, nvsfc
 
@@ -857,7 +859,7 @@ subroutine sfc_atm_hex_overlay()
 
   res = 7150.e3 / ( xscale * real( nxp * 2**(mrls-1) ) ) * 20.
 
-  sres = 0.55*sqrt( maxval( sfcg%area(2:) ) )
+  sres = 0.55*sqrt( maxval( sfcg%arw0(2:) ) )
 
   call latlon_bins(nwa, res, itab_w0, bset, border=sres)
 
@@ -1091,7 +1093,7 @@ subroutine sfc_atm_hex_overlay_2( iwsfc )
 
      ! Evaluate possible overlap of ATM and SURFACE polygons
 
-     call polygon_overlap(nsfcpoly,npoly,xs,ys,xm,ym,sfcg%area(iwsfc),arw0(iw),area)
+     call polygon_overlap(nsfcpoly,npoly,xs,ys,xm,ym,sfcg%arw0(iwsfc),arw0(iw),area)
 
      ! Set topm of atmospheric IM points that are inside or on the boundary
      ! of this surface cell
@@ -1122,7 +1124,7 @@ subroutine sfc_atm_hex_overlay_2( iwsfc )
 
      ! Skip further computation if overlap is small.
 
-     if (area < 1.e-5 * min(arw0(iw),sfcg%area(iwsfc))) cycle
+     if (area < 1.e-5 * min(arw0(iw),sfcg%arw0(iwsfc))) cycle
 
      ! Evaluate x,y coordinates of current IW point on gnomonic plane
      ! tangent at iwsfc

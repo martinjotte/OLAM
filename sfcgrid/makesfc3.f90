@@ -142,10 +142,10 @@ subroutine makesfc3()
 
      area_cutoff = topodb_cutoff ** 2
 
-     if (any(sfcg%area(2:) < area_cutoff)) then
+     if (any(sfcg%arw0(2:) < area_cutoff)) then
         call land_database_read(nwsfc, sfcg%glatw, sfcg%glonw, &
              topo_database(2), topo_database(2), 'topo2', &
-             datq=sfcg%topw, area=sfcg%area)
+             datq=sfcg%topw, area=sfcg%arw0)
      endif
 
   else
@@ -295,8 +295,8 @@ subroutine makesfc3()
 
   allocate(rscr(nwsfc))
 
-  rscr(:) = sfcg%area
-  sfcg%area(iwnew(1:nwsfc)) = rscr
+  rscr(:) = sfcg%arw0
+  sfcg%arw0(iwnew(1:nwsfc)) = rscr
 
   rscr(:) = sfcg%glatw
   sfcg%glatw(iwnew(1:nwsfc)) = rscr
@@ -1068,7 +1068,7 @@ subroutine sfcgfile_write()
 
   ! Write sfcg quantities to sfcgfile
 
-  use max_dims,   only: maxnlspoly, pathlen, maxngrdll
+  use max_dims,   only: maxnlspoly, pathlen, maxgrds, maxngrdll
   use mem_sfcg,   only: nmsfc, nvsfc, nwsfc, itab_msfc, itab_vsfc, itab_wsfc, &
                         nswmzons, nswmzonll, swmzonrad, swmzonlat, swmzonlon, &
                         sfcg, sfcgfile
@@ -1120,17 +1120,17 @@ subroutine sfcgfile_write()
 
   if (nswmzons > 0) then
      ndims    = 1
-     idims(1) = nswmzons
+     idims(1) = maxgrds
 
      call shdf5_orec(ndims, idims, 'NSWMZONLL' , ivar1=nswmzonll)
 
      ndims    = 2
-     idims(1) = nswmzons
+     idims(1) = maxgrds
      idims(2) = maxngrdll
 
-     call shdf5_orec(ndims, idims, 'SWMZONRAD', rvar2=swmzonrad(1:nswmzons,:))
-     call shdf5_orec(ndims, idims, 'SWMZONLAT', rvar2=swmzonlat(1:nswmzons,:))
-     call shdf5_orec(ndims, idims, 'SWMZONLON', rvar2=swmzonlon(1:nswmzons,:))
+     call shdf5_orec(ndims, idims, 'SWMZONRAD', rvar2=swmzonrad)
+     call shdf5_orec(ndims, idims, 'SWMZONLAT', rvar2=swmzonlat)
+     call shdf5_orec(ndims, idims, 'SWMZONLON', rvar2=swmzonlon)
   endif
 
   ! Write nzg_nl, nzg_sp, and kspm to the sfcgrid file only if this MAKEGRID
@@ -1411,7 +1411,7 @@ end subroutine sfcgfile_write
 
 subroutine sfcgfile_read_pd()
 
-  use max_dims,   only: pathlen, maxngrdll
+  use max_dims,   only: pathlen, maxgrds, maxngrdll
   use mem_sfcg,   only: nmsfc, mmsfc, nvsfc, mvsfc, nwsfc, mwsfc, &
                         itab_msfc_pd, itab_vsfc_pd, itab_wsfc_pd, &
                         itabg_msfc, itabg_vsfc, itabg_wsfc, sfcgfile, &
@@ -1501,23 +1501,23 @@ subroutine sfcgfile_read_pd()
 
   if (nswmzons > 0) then
 
-     allocate( nswmzonll0 (nswmzons0) )
-     allocate( swmzonrad0 (nswmzons0, maxngrdll) )
-     allocate( swmzonlat0 (nswmzons0, maxngrdll) )
-     allocate( swmzonlon0 (nswmzons0, maxngrdll) )
+     allocate( nswmzonll0 (maxgrds) )
+     allocate( swmzonrad0 (maxgrds, maxngrdll) )
+     allocate( swmzonlat0 (maxgrds, maxngrdll) )
+     allocate( swmzonlon0 (maxgrds, maxngrdll) )
 
      ndims    = 1
-     idims(1) = nswmzons0
+     idims(1) = maxgrds
 
      call shdf5_irec(ndims, idims, 'NSWMZONLL' , ivar1=nswmzonll0)
 
      ndims    = 2
-     idims(1) = nswmzons0
+     idims(1) = maxgrds
      idims(2) = maxngrdll
 
-     call shdf5_irec(ndims, idims, 'SWMZONRAD', rvar2=swmzonrad0(1:nswmzons0,:))
-     call shdf5_irec(ndims, idims, 'SWMZONLAT', rvar2=swmzonlat0(1:nswmzons0,:))
-     call shdf5_irec(ndims, idims, 'SWMZONLON', rvar2=swmzonlon0(1:nswmzons0,:))
+     call shdf5_irec(ndims, idims, 'SWMZONRAD', rvar2=swmzonrad0)
+     call shdf5_irec(ndims, idims, 'SWMZONLAT', rvar2=swmzonlat0)
+     call shdf5_irec(ndims, idims, 'SWMZONLON', rvar2=swmzonlon0)
 
      ierr = 0
 
@@ -1898,7 +1898,7 @@ subroutine sfcgfile_read()
   idims(1) = mwsfc
   type     = 'CW'
 
-  call shdf5_irec(ndims, idims, 'area'      , rvar1=sfcg%area,    points=lgwsfc)
+  call shdf5_irec(ndims, idims, 'arw0'      , rvar1=sfcg%arw0,    points=lgwsfc)
   call shdf5_irec(ndims, idims, 'xew'       , rvar1=sfcg%xew,     points=lgwsfc)
   call shdf5_irec(ndims, idims, 'yew'       , rvar1=sfcg%yew,     points=lgwsfc)
   call shdf5_irec(ndims, idims, 'zew'       , rvar1=sfcg%zew,     points=lgwsfc)
@@ -2055,7 +2055,8 @@ subroutine sfcgfile_read_makeregrid()
 
   allocate (sfcg%leaf_class (nwsfc))
 
-  ! Note: these are dependent on the atm grid and stored in the atm gridfile
+  ! Note: dzt_bot and area are dependent on the atm grid and stored in the atm gridfile.
+  ! They are read (or written) in olam_grid.f90, along with the surface-atm overlaps.
   allocate (sfcg%dzt_bot(nwsfc))
   allocate (sfcg%area   (nwsfc))
 
@@ -2068,18 +2069,13 @@ subroutine sfcgfile_read_makeregrid()
 
   idims(1) = nwsfc
 
-  ! Note: at this stage, sfcg%area is still ralative to sea level. This will be
-  ! copied to sfcg%arw0, and then sfcg%area will be scaled to the vertical grid
-  ! in hex_grid.
-  call shdf5_irec(ndims, idims, 'arw0'       , rvar1=sfcg%area)
-
+  call shdf5_irec(ndims, idims, 'arw0'       , rvar1=sfcg%arw0)
   call shdf5_irec(ndims, idims, 'xew'        , rvar1=sfcg%xew)
   call shdf5_irec(ndims, idims, 'yew'        , rvar1=sfcg%yew)
   call shdf5_irec(ndims, idims, 'zew'        , rvar1=sfcg%zew)
   call shdf5_irec(ndims, idims, 'glatw'      , rvar1=sfcg%glatw)
   call shdf5_irec(ndims, idims, 'glonw'      , rvar1=sfcg%glonw)
   call shdf5_irec(ndims, idims, 'topw'       , rvar1=sfcg%topw)
-
   call shdf5_irec(ndims, idims, 'leaf_class' , ivar1=sfcg%leaf_class)
 
   call shdf5_close()

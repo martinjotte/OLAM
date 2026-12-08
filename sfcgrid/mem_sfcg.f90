@@ -432,7 +432,7 @@ Contains
      sfcg%glatm(imsfc) = rinit
      sfcg%glonm(imsfc) = rinit
 !    sfcg%topm (imsfc) = rinit
-     sfcg%arm0 (imsfc) = 0.
+     sfcg%arm0 (imsfc) = rinit
   enddo
   !$omp end do nowait
 
@@ -456,8 +456,8 @@ Contains
 
   !$omp do
   do iwsfc = 1, mwsfc0
-     sfcg%arw0      (iwsfc) = 0.
-     sfcg%area      (iwsfc) = 0.
+     sfcg%arw0      (iwsfc) = rinit
+     sfcg%area      (iwsfc) = rinit
      sfcg%glatw     (iwsfc) = rinit
      sfcg%glonw     (iwsfc) = rinit
      sfcg%topw      (iwsfc) = rinit

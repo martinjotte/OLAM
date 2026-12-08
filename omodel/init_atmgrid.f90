@@ -43,11 +43,12 @@ subroutine para_init_atm()
   use max_dims,    only: maxremote
   use mem_nudge,   only: nudflag, nudnxp
   use consts_coms, only: piu180
+  use mem_sfcg,    only: nwsfc, itabg_wsfc, itab_wsfc_pd
 
   implicit none
 
   integer :: j,imn,ivn,iwn
-  integer :: im,iv,iw,iw1,iw2
+  integer :: im,iv,iw,iw1,iw2,iwsfc
   integer :: imp,ivp,iwp,ips
   integer :: jsend, jrecv, jend
   integer :: npoly
@@ -148,6 +149,17 @@ subroutine para_init_atm()
 
      endif
   enddo
+
+  ! Loop over all WSFC points, and for each whose assigned irank is equal to myrank,
+  ! flag all of the W points that it is coupled to for inclusion on this rank
+
+  if (mdomain <= 1) then
+     do iwsfc = 2, nwsfc
+        if (itabg_wsfc(iwsfc)%irank == myrank) then
+           myrankflag_w( itab_wsfc_pd(iwsfc)%iwatm( 1:itab_wsfc_pd(iwsfc)%nwatm ) ) = .true.
+        endif
+     enddo
+  endif
 
   ! Ignore the "dummy" 1st point in case it was activated
 
@@ -643,6 +655,24 @@ subroutine para_init_atm()
      endif
 
   enddo
+
+  if (mdomain <= 1) then
+     do iwsfc = 2, nwsfc
+        if (itabg_wsfc(iwsfc)%irank /= myrank) then
+
+           ! IWSFC point is primary on remote rank.
+
+           ! Add to send table any W point that is primary on myrank and is
+           ! in the stencil of IWSFC
+           do j = 1, itab_wsfc_pd(iwsfc)%nwatm
+              iwn = itab_wsfc_pd(iwsfc)%iwatm(j)
+              iwn = itab_w_pd(iwn)%iwp
+              if (itabg_w(iwn)%irank == myrank) call send_table_w(iwn,itabg_wsfc(iwsfc)%irank)
+           enddo
+
+        endif
+     enddo
+  endif
 
   ! Copy data from temp arrays to w send table
 

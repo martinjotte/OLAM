@@ -1092,7 +1092,11 @@ subroutine swm_init()
      sea%vye1(isea) = 0.
      sea%vze1(isea) = 0.
 
-     sea%swmdepth(isea) = max(depthmin_flux, sea%tide(isea) - sfcg%bathym(iwsfc))
+     if (use_tides == 1) then
+        sea%swmdepth(isea) = max(depthmin_flux, sea%tide(isea) - sfcg%bathym(iwsfc))
+     else
+        sea%swmdepth(isea) = max(depthmin_flux, -sfcg%bathym(iwsfc))
+     endif
 
      sfcg%head1(iwsfc) = sea%swmdepth(isea) + sfcg%bathym(iwsfc)
 
@@ -1115,8 +1119,10 @@ subroutine swm_init()
 
   ! Now that there is no further need for tide database arrays, clear memory
 
-  write(6,'(/,a)') 'swm_init calling perth5_endinit'
-  call perth5_endinit()
+  if (use_tides == 1) then
+     write(6,'(/,a)') 'swm_init calling perth5_endinit'
+     call perth5_endinit()
+  endif
 
 end subroutine swm_init
 
@@ -1358,8 +1364,10 @@ subroutine divh_damp_swm(vmts, dtsm)
         ivn = itab_wsfc(iw)%ivn(jv)
         iwn = itab_wsfc(iw)%iwn(jv)
         isean = iwn - omsea
-        if (sfcg%swm_active(iwn) .and. (sea%swmdepth(isean) > depthmin_swe)) then
-           del2d(iw) = del2d(iw) + (div2d(iwn) - div2d(iw)) * lplfct(jv,iw)
+        if ( sfcg%swm_active(iwn) .and.  sfcg%leaf_class(iwn) == 0 ) then
+           if ( sea%swmdepth(isean) > depthmin_swe ) then
+              del2d(iw) = del2d(iw) + (div2d(iwn) - div2d(iw)) * lplfct(jv,iw)
+           endif
         endif
      enddo
 

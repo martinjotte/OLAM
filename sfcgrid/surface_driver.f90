@@ -42,12 +42,6 @@ subroutine surface_driver()
   real, parameter :: onethird = 1./3.
 
 !!-----------------------------------------------------------------------------
-!!  ADVANCE SWM BY DTLONG (POSSIBLY USING SUB-CYCLING)
-!!-----------------------------------------------------------------------------
-
-  if (nl%igw_spinup /= 1) call swm_driver()
-
-!!-----------------------------------------------------------------------------
 !!  LOOP OVER ALL LAND CELLS (IN THIS SUBDOMAIN) TO COMPUTE HEAD, HEAD_SLOPE,
 !!  AND SOIL_WATFRAC
 !!-----------------------------------------------------------------------------
@@ -157,6 +151,12 @@ subroutine surface_driver()
   enddo
   !$omp end do nowait
   !$omp end parallel
+
+!!-----------------------------------------------------------------------------
+!!  ADVANCE SWM BY DTLONG (POSSIBLY USING SUB-CYCLING)
+!!-----------------------------------------------------------------------------
+
+  if (nl%igw_spinup /= 1) call swm_driver()
 
   ! NOTE: If the call to plot_pom gets uncommented, subroutine plot_pom needs
   ! to be customized so that the 4 IWSFC/ISEA points that it plots are actually
