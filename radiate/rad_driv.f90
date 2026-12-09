@@ -666,7 +666,7 @@ subroutine radiate()
 
   if (mrl_begl(istp) > 0) then
 
-     !$omp parallel do private(iw,k,cosz,alpha)
+     !$omp parallel do private(iw,k,alpha)
      do j = 1,jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
         ! Current solar zenith angle for atm cells

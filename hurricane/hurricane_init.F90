@@ -193,7 +193,8 @@ Contains
   use map_proj,    only: ec_ll
 
 #ifdef OLAM_MPI
-  use mpi
+  use mpi_f08,  only: MPI_Allreduce, MPI_IN_PLACE, MPI_REAL, MPI_SUM, MPI_MIN
+  use mem_para, only: MPI_COMM_OLAM
 #endif
 
   implicit none
@@ -210,8 +211,7 @@ Contains
   real :: pmsl(mwa)
 
 #ifdef OLAM_MPI
-  real    :: buffer(4)
-  integer :: ierr
+  real :: buffer(4)
 #endif
 
   ! Find "earth" coordinates of previous vortex center location (hlat,hlon)
@@ -279,10 +279,10 @@ Contains
 #ifdef OLAM_MPI
   if (iparallel == 1) then
      buffer(1:2) = [area_tot, pmsl_avg]
-     call MPI_Allreduce( MPI_IN_PLACE, buffer, 2, MPI_REAL, MPI_SUM, MPI_COMM_WORLD, ierr )
+     call MPI_Allreduce( MPI_IN_PLACE, buffer, 2, MPI_REAL, MPI_SUM, MPI_COMM_OLAM )
      area_tot = buffer(1)
      pmsl_avg = buffer(2)
-     call MPI_Allreduce( MPI_IN_PLACE, pmsl_min, 1, MPI_REAL, MPI_MIN, MPI_COMM_WORLD, ierr )
+     call MPI_Allreduce( MPI_IN_PLACE, pmsl_min, 1, MPI_REAL, MPI_MIN, MPI_COMM_OLAM )
   endif
 #endif
 
@@ -316,7 +316,7 @@ Contains
 #ifdef OLAM_MPI
   if (iparallel == 1) then
      buffer(1:4) = [xew_avg, yew_avg, zew_avg, weight_sum]
-     call MPI_Allreduce( MPI_IN_PLACE, buffer, 4, MPI_REAL, MPI_SUM, MPI_COMM_WORLD, ierr )
+     call MPI_Allreduce( MPI_IN_PLACE, buffer, 4, MPI_REAL, MPI_SUM, MPI_COMM_OLAM )
      xew_avg = buffer(1)
      yew_avg = buffer(2)
      zew_avg = buffer(3)
@@ -1037,12 +1037,13 @@ Contains
 
   use mem_ijtabs,  only: jtw_init, jtab_w
   use mem_basic,   only: vxe, vye, vze
-  use mem_grid,    only: mza, lpw, xew, yew, zew
+  use mem_grid,    only: lpw, xew, yew, zew
   use consts_coms, only: erad, eradi, pio180
   use misc_coms,   only: iparallel
 
 #ifdef OLAM_MPI
-  use mpi
+  use mpi_f08,  only: MPI_Allreduce, MPI_IN_PLACE, MPI_REAL, MPI_SUM
+  use mem_para, only: MPI_COMM_OLAM
 #endif
 
   implicit none
@@ -1057,16 +1058,9 @@ Contains
 
   ! Axisymmmetric vortex profile arrays
 
-  real, target  :: buffer(mza,nr,2)
+  real, target  :: buffer(l8k,nr,2)
   real, pointer :: vtan_ax (:,:)  ! tangential wind (m/s)
   real, pointer :: weight_t(:,:)  ! weight array for T points
-
-!!  real :: vtan_ax0 (mza,nr)
-!!  real :: weight_t0(mza,nr)
-
-#ifdef OLAM_MPI
-  integer :: ierr
-#endif
 
   ! Find "earth" coordinates of hurricane center
 
@@ -1083,19 +1077,16 @@ Contains
 
   ! Initialize axixymmetric arrays to zero prior to summation
 
-  buffer = 0.0
+  buffer(:,:,:) = 0.0
 
   vtan_ax  => buffer(:,:,1)
   weight_t => buffer(:,:,2)
 
   ! Loop over all W points
 
-! TODO: get openmp working here?
-!!  !$omp parallel private(vtan_ax0,weight_t0)
-!!  vtan_ax0  = 0.
-!!  weight_t0 = 0.
-!!  !$omp do private(iw,radsq,rad,radm,irad,wrad2,wrad1,wnxrad,wnyrad,wnzrad,&
-!!  !$omp            &wnxtan,wnytan,wnztan,k,vtan_ax0) schedule(guided)
+  !$omp parallel do reduction(+:buffer) &
+  !$omp    private(iw,radsq,rad,radm,irad,wrad2,wrad1,wnxrad,wnyrad,wnzrad, &
+  !$omp            wnxtan,wnytan,wnztan,k,vtan_ax0) schedule(guided)
   do j = 1,jtab_w(jtw_init)%jend; iw = jtab_w(jtw_init)%iw(j)
 
      ! Distance of this IW point from eye center
@@ -1140,22 +1131,22 @@ Contains
      ! Vertical loop over T levels
 
      do k = lpw(iw), l8k
-        weight_t(k,irad)   = weight_t(k,irad)   + wrad1
-        weight_t(k,irad+1) = weight_t(k,irad+1) + wrad2
+        buffer(k,irad,  2) = buffer(k,irad,  2) + wrad1   ! weight_t
+        buffer(k,irad+1,2) = buffer(k,irad+1,2) + wrad2   ! weight_t
 
         ! Diagnose axisymmetric component of model's own vortex
 
         vtan_ax0 = vxe(k,iw) * wnxtan + vye(k,iw) * wnytan + vze(k,iw) * wnztan
 
-        vtan_ax(k,irad)   = vtan_ax(k,irad)   + wrad1 * vtan_ax0
-        vtan_ax(k,irad+1) = vtan_ax(k,irad+1) + wrad2 * vtan_ax0
+        buffer(k,irad,  1) = buffer(k,irad,  1) + wrad1 * vtan_ax0   ! vtan_ax
+        buffer(k,irad+1,1) = buffer(k,irad+1,1) + wrad2 * vtan_ax0   ! vtan_ax
      enddo
   enddo
-!!  !$omp end parallel do
+  !$omp end parallel do
 
 #ifdef OLAM_MPI
   if (iparallel == 1) then
-     call MPI_Allreduce( MPI_IN_PLACE, buffer, mza*nr*2, MPI_REAL, MPI_SUM, MPI_COMM_WORLD, ierr )
+     call MPI_Allreduce( MPI_IN_PLACE, buffer, l8k*nr*2, MPI_REAL, MPI_SUM, MPI_COMM_OLAM )
   endif
 #endif
 

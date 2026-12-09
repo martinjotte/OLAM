@@ -119,7 +119,7 @@ subroutine latlon_bins(nwa, res, itab_w0, bset, border, border_ll)
 
      allocate(bset%blat(j)%bins(nlon)); bset%blat(j)%bins(:)%nw = 0
   enddo
-  !$opm end do
+  !$omp end do
 
   !$omp do private(np,xmin,xmax,j,ymin,ymax,j0,j1,epsx,epsy,i0,i1,ii,i)
   do iw = 2, nwa

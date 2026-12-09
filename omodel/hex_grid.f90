@@ -1038,7 +1038,7 @@ subroutine grid_geometry_hex()
         endif
 
      enddo
-     !omp end do
+     !$omp end do
 
      deallocate(work)
 

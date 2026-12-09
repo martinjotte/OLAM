@@ -967,7 +967,7 @@ subroutine spawn_nest(iatmgrid)
      if (mdomain < 2) then
         erad8 = real(erad,r8)
 
-        !$omp do private(expansion,xd,yd,zd)
+        !$omp parallel do private(expansion,xd,yd,zd)
         do im = 2, nmd
 
            xd = real(xemd(im), r8)

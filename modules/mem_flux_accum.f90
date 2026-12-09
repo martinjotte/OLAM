@@ -500,7 +500,7 @@ subroutine flux_accum()
 
      ! LAND cells
 
-     !$omp parallel do
+     !$omp parallel do private(iwsfc)
      do iland = 2,mland
         iwsfc = iland + omland
 

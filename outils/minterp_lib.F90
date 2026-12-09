@@ -1361,7 +1361,7 @@ subroutine interp_column_tolev_2(n1, n2, wts, nlevin, fieldin, fieldout, lev, do
 
   !$omp parallel do collapse(2) private(j,i,im)
   do j = 1, n2
-     do i = 1, n2
+     do i = 1, n1
         if (itabg_m(wts(i,j)%imglobe)%irank == myrank) then
 
            im = itabg_m(wts(i,j)%imglobe)%im_myrank

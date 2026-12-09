@@ -132,7 +132,7 @@ subroutine dust_src()
 
   !$omp parallel private(flux_n)
   !$omp do private(iw,jsfc,iwsfc,jasfc,kw,iland,leaf_class,gwet, &
-  !$omp            vels10,wprime,wetfac,vels10_cm,flux_m)
+  !$omp            vels10,wprime,wetfac,vels10_cm,ibin,flux_m)
   do j = 1,jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
      ! Check for land area beneath this atmospheric grid column; cycle if none

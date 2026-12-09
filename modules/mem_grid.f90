@@ -320,7 +320,7 @@ Contains
        enddo
        !$omp end do nowait
        !$omp do
-       do iw = 1, lma
+       do iw = 1, lwa
           latmg(iw) = 0.
           lonmg(iw) = 0.
        enddo
@@ -683,7 +683,7 @@ Contains
         endif
 
      enddo
-     !omp end do nowait
+     !$omp end do nowait
 
      !$omp do private(iv,iw1,iw2,k)
      do j = 1,jtab_v(jtv_prog)%jend; iv = jtab_v(jtv_prog)%iv(j)

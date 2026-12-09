@@ -37,7 +37,7 @@ Contains
 
        !$omp parallel do
        do iw = 1, mwa
-          rr_co2(:,mwa) = rinit
+          rr_co2(:,iw) = rinit
        enddo
        !$omp end parallel do
 

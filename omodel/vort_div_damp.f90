@@ -202,7 +202,7 @@ subroutine divh_damp(vmt, dtm)
         call laplacian2d(iw, div2d(:,:,il), div2d(:,iw,ih))
 
      enddo
-     !$end parallel do
+     !$omp end parallel do
 
      if (iparallel == 1) then
         call mpi_send_w(svara1=div2d(:,:,ih))

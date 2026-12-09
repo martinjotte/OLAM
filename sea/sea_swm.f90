@@ -1372,7 +1372,7 @@ subroutine divh_damp_swm(vmts, dtsm)
      enddo
 
   enddo
-  !$end parallel do
+  !$omp end parallel do
 
   ! MPI send/recv of del2d
   if (iparallel == 1) then

@@ -312,7 +312,7 @@ subroutine pressure_stage()
      if (sh_is_gkg)     a2d = 0.001 * a2d       ! g/kg to kg/kg sh
      if (.not. isrh)    a2d = a2d / (1.0 - a2d) ! sh to mixing ratio
 
-     !$omp parallel do private(iw,airtemp,vapor_press)
+     !$omp parallel do private(iw,airtemp,vapor_press,frac)
      do j = 1, jtab_w(jtw_init)%jend; iw = jtab_w(jtw_init)%iw(j)
 
         ! "field" contains air temperature, which may be needed to convert
@@ -415,7 +415,7 @@ subroutine pressure_stage()
      endif
 
   enddo
-  !$iomp end do
+  !$omp end do
   !$omp end parallel
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!

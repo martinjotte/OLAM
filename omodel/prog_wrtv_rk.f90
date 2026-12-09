@@ -408,7 +408,7 @@ subroutine prog_wrtv_rk()
 
      ! MAIN LOOP OVER W COLUMNS FOR UPDATING WM, WC, RHO, THIL, AND PRESS
 
-     !$omp parallel do private(iw,k)
+     !$omp parallel do private(iw)
      do j = 1,jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
         ! Prognose vertical velocity, density, thil, and diagnose pressure

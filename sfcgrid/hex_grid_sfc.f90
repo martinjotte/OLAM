@@ -682,7 +682,7 @@ subroutine grid_geometry_hex_sfc()
         endif
 
      enddo
-     !omp end do
+     !$omp end do
 
      deallocate(work)
 

@@ -76,7 +76,7 @@ Contains
     do iv = 1, lva
        if ( allocated( vmt ) ) vmt(:,iv) = 0.
     enddo
-    !$emp end parallel do
+    !$omp end parallel do
 
     if ( allocated( vxe ) )     allocate( vmxet(lza,lwa) )
     if ( allocated( vye ) )     allocate( vmyet(lza,lwa) )
@@ -177,7 +177,7 @@ Contains
        enddo
 
     enddo
-    !$emp end parallel do
+    !$omp end parallel do
 
   end subroutine alloc_tend
 

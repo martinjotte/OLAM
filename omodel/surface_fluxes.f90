@@ -30,7 +30,7 @@ subroutine surface_turb_flux()
 
   dtl = dtlm
 
-  !$omp parallel do private(iw,ks,kw,exneri)
+  !$omp parallel do private(iw,ks,kw,exneri,wspd)
   do j = 1,jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
   ! This subroutine is now called only if ISFCL = 0, which is the no-LEAF option.
