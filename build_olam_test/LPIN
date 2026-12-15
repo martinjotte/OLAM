@@ -4,7 +4,7 @@
  ! Lagrangian particle variables
  !--------------------------------------------------------------------------
 
-   LPFLAG  = 1,          ! Run Lagrangian particles:  0=no, 1=yes
+   LPFLAG  = 0,          ! Run Lagrangian particles:  0=no, 1=yes
    LPTURB  = 0,          ! Include turbulence:        0=no, 1=yes  (TODO!)
    LPOUT   = 0,          ! Output particle files:     0=no, 1=yes  (TODO!)
    LPHIST  = 0           ! Initialize particle/source info from file: 0=no, 1=yes (TODO!)

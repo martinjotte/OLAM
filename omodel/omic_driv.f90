@@ -67,8 +67,8 @@ subroutine micro()
   ! MPI send/recv of surface precipitation fluxes
 
   if (iparallel == 1) then
-     call mpi_send_w(swvar1=pcpg, swvar2=qpcpg, swvar3=dpcpg)
-     call mpi_recv_w(swvar1=pcpg, swvar2=qpcpg, swvar3=dpcpg)
+     call mpi_send_w(pcpg, qpcpg, dpcpg)
+     call mpi_recv_w(pcpg, qpcpg, dpcpg)
   endif
 
   ! Sum precipitation over ATM-SFC coupling interfaces to get total in SFC cells

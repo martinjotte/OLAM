@@ -70,7 +70,7 @@ subroutine olam_mpi_init()
 
 #ifdef OLAM_MPI
   use mpi_f08, only: MPI_COMM_WORLD, MPI_Comm_size, MPI_Comm_rank,   &
-                     MPI_Init, MPI_Init_thread, MPI_THREAD_MULTIPLE, &
+                     MPI_Init, MPI_Init_thread, MPI_THREAD_FUNNELED, &
                      MPI_Pack_size, MPI_INTEGER, MPI_REAL, MPI_REAL8
   import,      only: MPI_Comm, MPI_COMM_OLAM, olam_stop
 #endif
@@ -89,9 +89,9 @@ subroutine olam_mpi_init()
   iomp = 0
 
   !$ iomp = 1
-  !$ call MPI_Init_thread(MPI_THREAD_MULTIPLE, iprov, ierr)
-  !$ if (iprov < MPI_THREAD_MULTIPLE) then
-  !$    write(*,*) "MPI_THREAD_MULTIPLE is not provided by MPI"
+  !$ call MPI_Init_thread(MPI_THREAD_FUNNELED, iprov, ierr)
+  !$ if (iprov < MPI_THREAD_FUNNELED) then
+  !$    write(*,*) "MPI_THREAD_FUNNELED is not provided by MPI"
   !$    call olam_stop("Stopping model run")
   !$ endif
 

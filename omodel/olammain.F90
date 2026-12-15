@@ -5,7 +5,7 @@ program main
   use misc_coms,       only: io6, iparallel
   use mem_para,        only: myrank, mgroupsize, olam_mpi_init, &
                              olam_mpi_finalize, olam_mpi_barrier
-  use misc_coms,       only: tmpdir
+  use misc_coms,       only: tmpdir, nthreads
   use max_dims,        only: pathlen
   use hdf5,            only: h5open_f, h5close_f
   use oname_coms,      only: cmdlne_runtype, cmdlne_fields, numcf, nl
@@ -19,7 +19,6 @@ program main
   character(30)      :: io6file
   integer :: numarg
   integer :: i
-  integer :: nthreads
   integer :: bad
   integer :: hdferr
 

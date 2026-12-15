@@ -360,13 +360,13 @@ subroutine radiate()
      if (iparallel == 1) then
 
         if (do_chem == 1) then
-           call mpi_send_w(svara1=rlong_ks, svara2=rshort_ks, svara3=rshort_diffuse_ks, &
-                           svara4=ppfd_ks, svara5=ppfd_diffuse_ks, r1dvara1=rshort_top)
-           call mpi_recv_w(svara1=rlong_ks, svara2=rshort_ks, svara3=rshort_diffuse_ks, &
-                           svara4=ppfd_ks, svara5=ppfd_diffuse_ks, r1dvara1=rshort_top)
+           call mpi_send_w(rlong_ks, rshort_ks, rshort_diffuse_ks, ppfd_ks, &
+                           ppfd_diffuse_ks, r1dvara1=rshort_top)
+           call mpi_recv_w(rlong_ks, rshort_ks, rshort_diffuse_ks, ppfd_ks, &
+                           ppfd_diffuse_ks, r1dvara1=rshort_top)
         else
-           call mpi_send_w(svara1=rlong_ks, svara2=rshort_ks, svara3=rshort_diffuse_ks, r1dvara1=rshort_top)
-           call mpi_recv_w(svara1=rlong_ks, svara2=rshort_ks, svara3=rshort_diffuse_ks, r1dvara1=rshort_top)
+           call mpi_send_w(rlong_ks, rshort_ks, rshort_diffuse_ks, r1dvara1=rshort_top)
+           call mpi_recv_w(rlong_ks, rshort_ks, rshort_diffuse_ks, r1dvara1=rshort_top)
         endif
 
      endif
@@ -553,8 +553,8 @@ subroutine radiate()
      !$omp end parallel
 
      if (iparallel == 1) then
-        call mpi_send_w(svara1=rlong_ks)
-        call mpi_recv_w(svara1=rlong_ks)
+        call mpi_send_w(rlong_ks)
+        call mpi_recv_w(rlong_ks)
      endif
 
      ! Loop over all SFC grid cells

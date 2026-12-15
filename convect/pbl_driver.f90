@@ -115,18 +115,13 @@ subroutine pbl_driver()
   ! MPI send/recv of computed K's
 
   if (iparallel == 1) then
-
-     call mpi_send_w(rvara1=vkm, rvara2=vkh, swvar1=akm_sfc, &
-                     r1dvara1=ustar, i1dvara1=khtop, i1dvara2=kmtop)
-
-     call mpi_recv_w(rvara1=vkm, rvara2=vkh, swvar1=akm_sfc, &
-                     r1dvara1=ustar, i1dvara1=khtop, i1dvara2=kmtop)
+     call mpi_send_w(vkm, vkh, akm_sfc, r1dvara1=ustar, i1dvara1=khtop, i1dvara2=kmtop)
+     call mpi_recv_w(vkm, vkh, akm_sfc, r1dvara1=ustar, i1dvara1=khtop, i1dvara2=kmtop)
   endif
 
  ! Lateral boundary copy of computed K's
 
-  call lbcopy_w(a1=vkm, a2=vkh, s1=akm_sfc, v1=ustar, &
-                iv1=khtop, iv2=kmtop)
+  call lbcopy_w(vkm, vkh, akm_sfc, v1=ustar, iv1=khtop, iv2=kmtop)
 
 end subroutine pbl_driver
 
@@ -339,12 +334,12 @@ subroutine pbl_init()
      enddo
 
      if (iparallel == 1) then
-        call mpi_send_w(r1dvara1=frac_urb, r1dvara2=frac_land, &
-                        r1dvara3=frac_sea, r1dvara4=frac_lake, &
-                        swvar1=arw_sfc,    swvar2=frac_sfc)
-        call mpi_recv_w(r1dvara1=frac_urb, r1dvara2=frac_land, &
-                        r1dvara3=frac_sea, r1dvara4=frac_lake, &
-                        swvar1=arw_sfc,    swvar2=frac_sfc)
+        call mpi_send_w(arw_sfc,           frac_sfc,           &
+                        r1dvara1=frac_urb, r1dvara2=frac_land, &
+                        r1dvara3=frac_sea, r1dvara4=frac_lake  )
+        call mpi_recv_w(arw_sfc,           frac_sfc,           &
+                        r1dvara1=frac_urb, r1dvara2=frac_land, &
+                        r1dvara3=frac_sea, r1dvara4=frac_lake  )
      endif
 
      ! Currently the surface model only uses a global domain

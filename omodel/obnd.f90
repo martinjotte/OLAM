@@ -75,8 +75,10 @@ end subroutine set_scalars_lbc
 
 subroutine lbcopy_m(a1, a2, v1, v2, iv1, iv2)
 
-  use mem_ijtabs, only: jtab_m, itab_m, jtm_lbcp
-  use mem_grid,   only: mza, mma
+  use mem_ijtabs,   only: jtab_m, itab_m, jtm_lbcp
+  use mem_grid,     only: mza, mma
+  !$ use misc_coms, only: nthreads
+  !$ use omp_lib,   only: omp_in_parallel
 
   implicit none
 
@@ -95,7 +97,8 @@ subroutine lbcopy_m(a1, a2, v1, v2, iv1, iv2)
 
   if (jtab_m(jtm_lbcp)%jend < 1) return
 
-  !$omp parallel do private(im,imp)
+  !$omp parallel if (.not. omp_in_parallel() .and. nthreads > 1)
+  !$omp do private(im,imp)
   do j = 1,jtab_m(jtm_lbcp)%jend; im = jtab_m(jtm_lbcp)%im(j)
      imp = itab_m(im)%imp
 
@@ -109,7 +112,8 @@ subroutine lbcopy_m(a1, a2, v1, v2, iv1, iv2)
      if (present(iv2)) iv2(im) = iv2(imp)
 
   enddo
-  !$omp end parallel do
+  !$omp end do
+  !$omp end parallel
 
 end subroutine lbcopy_m
 
@@ -117,8 +121,10 @@ end subroutine lbcopy_m
 
 subroutine lbcopy_v(vmc, vc, iv1, iv2, iv3)
 
-  use mem_ijtabs, only: jtab_v, itab_v, jtv_lbcp
-  use mem_grid,   only: mza, mva
+  use mem_ijtabs,   only: jtab_v, itab_v, jtv_lbcp
+  use mem_grid,     only: mza, mva
+  !$ use misc_coms, only: nthreads
+  !$ use omp_lib,   only: omp_in_parallel
 
   implicit none
 
@@ -135,7 +141,8 @@ subroutine lbcopy_v(vmc, vc, iv1, iv2, iv3)
 
   if (jtab_v(jtv_lbcp)%jend < 1) return
 
-  !$omp parallel do private(iv,ivp)
+  !$omp parallel if (.not. omp_in_parallel() .and. nthreads > 1)
+  !$omp do private(iv,ivp)
   do j = 1,jtab_v(jtv_lbcp)%jend; iv = jtab_v(jtv_lbcp)%iv(j)
      ivp = itab_v(iv)%ivp
 
@@ -147,47 +154,40 @@ subroutine lbcopy_v(vmc, vc, iv1, iv2, iv3)
      if (present(iv3)) iv3(iv) = iv3(ivp)
 
   enddo
-  !$omp end parallel do
+  !$omp end do
+  !$omp end parallel
 
 end subroutine lbcopy_v
 
 !===============================================================================
 
-subroutine lbcopy_w(a1,  a2,  a3,  a4,  a5,  a6,  a7,  a8,  a9,  a10, a11, &
-                    d1,  d2,  s1,  s2,  v1,  v2,  v3,  v4,  vd1, vd2, &
+subroutine lbcopy_w(a1,  a2,  a3,  a4,  a5,  a6,  a7,  a8,  a9,  a10, &
+                    d1,  d2,  v1,  v2,  v3,  v4,  vd1, vd2, &
                     iv1, iv2, iv3, aa,  bb)
 
-  use mem_ijtabs,  only: jtab_w, itab_w, jtw_lbcp
-  use mem_grid,    only: mza, mwa
-  use consts_coms, only: r8
+  use mem_ijtabs,   only: jtab_w, itab_w, jtw_lbcp
+  use mem_grid,     only: mza, mwa
+  use consts_coms,  only: r8
+  !$ use misc_coms, only: nthreads
+  !$ use omp_lib,   only: omp_in_parallel
 
   implicit none
 
   ! For real 2D arrays dimensioned to mza
-  real, optional, intent(inout) :: a1 (mza,mwa)
-  real, optional, intent(inout) :: a2 (mza,mwa)
-  real, optional, intent(inout) :: a3 (mza,mwa)
-  real, optional, intent(inout) :: a4 (mza,mwa)
-  real, optional, intent(inout) :: a5 (mza,mwa)
-  real, optional, intent(inout) :: a6 (mza,mwa)
-  real, optional, intent(inout) :: a7 (mza,mwa)
-  real, optional, intent(inout) :: a8 (mza,mwa)
-  real, optional, intent(inout) :: a9 (mza,mwa)
-  real, optional, intent(inout) :: a10(mza,mwa)
-  real, optional, intent(inout) :: a11(mza,mwa)
-! real, optional, intent(inout) :: a12(mza,mwa)
-! real, optional, intent(inout) :: a13(mza,mwa)
-! real, optional, intent(inout) :: a14(mza,mwa)
-! real, optional, intent(inout) :: a15(mza,mwa)
-! real, optional, intent(inout) :: a16(mza,mwa)
-! real, optional, intent(inout) :: a17(mza,mwa)
-! real, optional, intent(inout) :: a18(mza,mwa)
-! real, optional, intent(inout) :: a19(mza,mwa)
-! real, optional, intent(inout) :: a20(mza,mwa)
+  real, optional, contiguous, intent(inout) :: a1 (:,:)
+  real, optional, contiguous, intent(inout) :: a2 (:,:)
+  real, optional, contiguous, intent(inout) :: a3 (:,:)
+  real, optional, contiguous, intent(inout) :: a4 (:,:)
+  real, optional, contiguous, intent(inout) :: a5 (:,:)
+  real, optional, contiguous, intent(inout) :: a6 (:,:)
+  real, optional, contiguous, intent(inout) :: a7 (:,:)
+  real, optional, contiguous, intent(inout) :: a8 (:,:)
+  real, optional, contiguous, intent(inout) :: a9 (:,:)
+  real, optional, contiguous, intent(inout) :: a10(:,:)
 
   ! For real*8 2D arrays dimensioned to mza
-  real(r8), optional, intent(inout) :: d1(mza,mwa)
-  real(r8), optional, intent(inout) :: d2(mza,mwa)
+  real(r8), optional, contiguous, intent(inout) :: d1(:,:)
+  real(r8), optional, contiguous, intent(inout) :: d2(:,:)
 
   ! 1D real vectors
   real, optional, intent(inout) :: v1(mwa)
@@ -204,21 +204,18 @@ subroutine lbcopy_w(a1,  a2,  a3,  a4,  a5,  a6,  a7,  a8,  a9,  a10, a11, &
   integer, optional, intent(inout) :: iv2(mwa)
   integer, optional, intent(inout) :: iv3(mwa)
 
-  ! Variables dimensioned (:,mwa,:)
+  ! Variables dimensioned (:,:,mwa)
   real, optional, contiguous, intent(inout) :: aa(:,:,:)
   real, optional, contiguous, intent(inout) :: bb(:,:,:)
 
-  ! For real 2D arrays where the size of the first dimension is not mza
-  real, optional, contiguous, intent(inout) :: s1(:,:)
-  real, optional, contiguous, intent(inout) :: s2(:,:)
-
-  integer :: j,iw,iwp,i,is
+  integer :: j,iw,iwp
 
   ! Lateral boundary copy (usually cyclic)
 
   if (jtab_w(jtw_lbcp)%jend < 1) return
 
-  !$omp parallel do private(iw,iwp,i,is)
+  !$omp parallel if (.not. omp_in_parallel() .and. nthreads > 1)
+  !$omp do private(iw,iwp)
   do j = 1,jtab_w(jtw_lbcp)%jend; iw = jtab_w(jtw_lbcp)%iw(j)
      iwp = itab_w(iw)%iwp
 
@@ -232,16 +229,6 @@ subroutine lbcopy_w(a1,  a2,  a3,  a4,  a5,  a6,  a7,  a8,  a9,  a10, a11, &
      if (present(a8 )) a8 (:,iw) = a8 (:,iwp)
      if (present(a9 )) a9 (:,iw) = a9 (:,iwp)
      if (present(a10)) a10(:,iw) = a10(:,iwp)
-     if (present(a11)) a11(:,iw) = a11(:,iwp)
-!    if (present(a12)) a12(:,iw) = a12(:,iwp)
-!    if (present(a13)) a13(:,iw) = a13(:,iwp)
-!    if (present(a14)) a14(:,iw) = a14(:,iwp)
-!    if (present(a15)) a15(:,iw) = a15(:,iwp)
-!    if (present(a16)) a16(:,iw) = a16(:,iwp)
-!    if (present(a17)) a17(:,iw) = a17(:,iwp)
-!    if (present(a18)) a18(:,iw) = a18(:,iwp)
-!    if (present(a19)) a19(:,iw) = a19(:,iwp)
-!    if (present(a20)) a20(:,iw) = a20(:,iwp)
 
      if (present(v1 )) v1   (iw) = v1   (iwp)
      if (present(v2 )) v2   (iw) = v2   (iwp)
@@ -251,9 +238,6 @@ subroutine lbcopy_w(a1,  a2,  a3,  a4,  a5,  a6,  a7,  a8,  a9,  a10, a11, &
      if (present(vd1)) vd1  (iw) = vd1  (iwp)
      if (present(vd2)) vd2  (iw) = vd2  (iwp)
 
-     if (present(s1 )) s1 (:,iw) = s1 (:,iwp)
-     if (present(s2 )) s2 (:,iw) = s2 (:,iwp)
-
      if (present(d1 )) d1 (:,iw) = d1 (:,iwp)
      if (present(d2 )) d2 (:,iw) = d2 (:,iwp)
 
@@ -261,22 +245,12 @@ subroutine lbcopy_w(a1,  a2,  a3,  a4,  a5,  a6,  a7,  a8,  a9,  a10, a11, &
      if (present(iv2)) iv2  (iw) = iv2  (iwp)
      if (present(iv3)) iv3  (iw) = iv3  (iwp)
 
-     if (present(aa)) then
-        is = size(aa,3)
-        do i = 1, is
-           aa(:,iw,i) = aa(:,iwp,i)
-        enddo
-     endif
-
-     if (present(bb)) then
-        is = size(bb,3)
-        do i = 1, is
-           bb(:,iw,i) = bb(:,iwp,i)
-        enddo
-     endif
+     if (present(aa)) aa(:,:,iw) = aa(:,:,iwp)
+     if (present(bb)) bb(:,:,iw) = bb(:,:,iwp)
 
   enddo
-  !$omp end parallel do
+  !$omp end do
+  !$omp end parallel
 
 end subroutine lbcopy_w
 

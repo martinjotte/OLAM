@@ -233,7 +233,7 @@ end subroutine grad_z_quadratic
 ! Computes horizontal gradients in a local rotated polar
 ! stereographic projection tangent to the local W
 
-subroutine grad_t2d(iw, scp, gxps, gyps)
+subroutine grad_t2d(iw, scp, gxyps)
 
   use mem_ijtabs, only: itab_w
   use mem_grid,   only: mza, mwa, lpv, gxps_coef, gyps_coef
@@ -241,15 +241,12 @@ subroutine grad_t2d(iw, scp, gxps, gyps)
   implicit none
 
   integer, intent( in) :: iw
-  real,    intent( in) :: scp (mza,mwa)
-  real,    intent(out) :: gxps(mza)
-  real,    intent(out) :: gyps(mza)
+  real,    intent( in) :: scp  (mza,mwa)
+  real,    intent(out) :: gxyps(mza,2)
+  integer              :: n, iwn, ivn, k
+  real                 :: dscp
 
-  integer :: n, iwn, ivn, k
-  real    :: dscp
-
-  gxps = 0.
-  gyps = 0.
+  gxyps(:,:) = 0.
 
   ! Loop over W neighbors of this W cell
 
@@ -259,9 +256,9 @@ subroutine grad_t2d(iw, scp, gxps, gyps)
      ivn = itab_w(iw)%iv(n)
 
      do k = lpv(ivn), mza
-        dscp    = scp(k,iwn) - scp(k,iw)
-        gxps(k) = gxps(k) + gxps_coef(n,iw) * dscp
-        gyps(k) = gyps(k) + gyps_coef(n,iw) * dscp
+        dscp       = scp(k,iwn) - scp(k,iw)
+        gxyps(k,1) = gxyps(k,1) + gxps_coef(n,iw) * dscp
+        gxyps(k,2) = gxyps(k,1) + gyps_coef(n,iw) * dscp
      enddo
 
   enddo
@@ -285,7 +282,7 @@ subroutine grad_t2d_quadratic(iw, scp, gxyps, bounded)
 
   integer, intent( in) :: iw
   real,    intent( in) :: scp  (mza,mwa)
-  real,    intent(out) :: gxyps(mza,mwa,5)
+  real,    intent(out) :: gxyps(mza,5)
 
   logical, optional, intent(in) :: bounded ! T constrains mean value of polynomial
                                            ! to equal cell mean value
@@ -296,13 +293,10 @@ subroutine grad_t2d_quadratic(iw, scp, gxyps, bounded)
   constrained = .true.
   if (present(bounded)) constrained = bounded
 
-  do n = 1, 5
-     gxyps(:,iw,n) = 0.
-  enddo
+  gxyps(:,:) = 0.
 
   if (constrained) then
 
-     !dir$ loop count max(7), min(5), avg(6)
      do n = 1, itab_w(iw)%npoly
         iwn = itab_w(iw)%iw(n)
         ivn = itab_w(iw)%iv(n)
@@ -310,17 +304,16 @@ subroutine grad_t2d_quadratic(iw, scp, gxyps, bounded)
         do k = lpv(ivn), mza
            sc = scp(k,iwn) - scp(k,iw)
 
-           gxyps(k,iw,1) = gxyps(k,iw,1) + sc * xy_h(1,n,iw)  ! x
-           gxyps(k,iw,2) = gxyps(k,iw,2) + sc * xy_h(2,n,iw)  ! y
-           gxyps(k,iw,3) = gxyps(k,iw,3) + sc * xy_h(3,n,iw)  ! x*x
-           gxyps(k,iw,4) = gxyps(k,iw,4) + sc * xy_h(4,n,iw)  ! x*y
-           gxyps(k,iw,5) = gxyps(k,iw,5) + sc * xy_h(5,n,iw)  ! y*y
+           gxyps(k,1) = gxyps(k,1) + sc * xy_h(1,n,iw)  ! x
+           gxyps(k,2) = gxyps(k,2) + sc * xy_h(2,n,iw)  ! y
+           gxyps(k,3) = gxyps(k,3) + sc * xy_h(3,n,iw)  ! x*x
+           gxyps(k,4) = gxyps(k,4) + sc * xy_h(4,n,iw)  ! x*y
+           gxyps(k,5) = gxyps(k,5) + sc * xy_h(5,n,iw)  ! y*y
         enddo
      enddo
 
   else
 
-     !dir$ loop count max(7), min(5), avg(6)
      do n = 1, itab_w(iw)%npoly
         iwn = itab_w(iw)%iw(n)
         ivn = itab_w(iw)%iv(n)
@@ -328,11 +321,11 @@ subroutine grad_t2d_quadratic(iw, scp, gxyps, bounded)
         do k = lpv(ivn), mza
            sc = scp(k,iwn) - scp(k,iw)
 
-           gxyps(k,iw,1) = gxyps(k,iw,1) + sc * xy_hu(1,n,iw)  ! x
-           gxyps(k,iw,2) = gxyps(k,iw,2) + sc * xy_hu(2,n,iw)  ! y
-           gxyps(k,iw,3) = gxyps(k,iw,3) + sc * xy_hu(3,n,iw)  ! x*x
-           gxyps(k,iw,4) = gxyps(k,iw,4) + sc * xy_hu(4,n,iw)  ! x*y
-           gxyps(k,iw,5) = gxyps(k,iw,5) + sc * xy_hu(5,n,iw)  ! y*y
+           gxyps(k,1) = gxyps(k,1) + sc * xy_hu(1,n,iw)  ! x
+           gxyps(k,2) = gxyps(k,2) + sc * xy_hu(2,n,iw)  ! y
+           gxyps(k,3) = gxyps(k,3) + sc * xy_hu(3,n,iw)  ! x*x
+           gxyps(k,4) = gxyps(k,4) + sc * xy_hu(4,n,iw)  ! x*y
+           gxyps(k,5) = gxyps(k,5) + sc * xy_hu(5,n,iw)  ! y*y
         enddo
      enddo
 

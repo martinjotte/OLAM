@@ -64,6 +64,7 @@ Module misc_coms
   integer :: nscl
   integer :: nxp
   integer :: iparallel = 0
+  integer :: nthreads = 1
   integer :: ndz
   integer :: mstp
   integer :: nacoust

@@ -131,10 +131,10 @@ contains
     !$omp end parallel do
 
     if (iparallel == 1) then
-       call mpi_send_w(svara1=xx_yy)
-       call mpi_recv_w(svara1=xx_yy)
+       call mpi_send_w(xx_yy)
+       call mpi_recv_w(xx_yy)
     endif
-    call lbcopy_w(s1=xx_yy)
+    call lbcopy_w(xx_yy)
 
     ! Coefficients for horizontal Laplacian at M/P points
 
@@ -150,8 +150,8 @@ contains
     !$omp end parallel do
 
     if (iparallel == 1) then
-       call mpi_send_m(rvara1=xx_yy_m)
-       call mpi_recv_m(rvara1=xx_yy_m)
+       call mpi_send_m(xx_yy_m)
+       call mpi_recv_m(xx_yy_m)
     endif
     call lbcopy_m(a1=xx_yy_m)
 

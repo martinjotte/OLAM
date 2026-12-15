@@ -120,7 +120,8 @@ subroutine divh_damp(vmt, dtm)
 
   ! Compute horizontal divergence
 
-  !$omp parallel do private(iw,jv,iv,ka,k)
+  !$omp parallel private(nn,il,ih)
+  !$omp do private(iw,jv,iv,ka,k)
   do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
      do jv = 1, itab_w(iw)%npoly
@@ -142,15 +143,15 @@ subroutine divh_damp(vmt, dtm)
      enddo
 
   enddo
-  !$omp end parallel do
+  !$omp end do
 
   ! MPI send/recv of div2d
 
   if (iparallel == 1) then
-     call mpi_send_w(svara1=div2d(:,:,1))
-     call mpi_recv_w(svara1=div2d(:,:,1))
+     call mpi_send_w(div2d(:,:,1))
+     call mpi_recv_w(div2d(:,:,1))
   endif
-  call lbcopy_w(s1=div2d(:,:,1))
+  call lbcopy_w(div2d(:,:,1))
 
 !!SPECIAL PLOT SECTION - - - - - - - - - - - - - - - - - - - -
 !!(Example of how to plot "external" field; one not available in module memory)
@@ -167,7 +168,7 @@ subroutine divh_damp(vmt, dtm)
 
   if ( dorayfdiv .or. (dodivdamp .and. nl%divh_damp_level == 1) ) then
 
-     !$omp parallel do private(iv,iw1,iw2,ka,k)
+     !$omp do private(iv,iw1,iw2,ka,k)
      do j = 1,jtab_v(jtv_prog)%jend; iv = jtab_v(jtv_prog)%iv(j)
         iw1 = itab_v(iv)%iw(1)
         iw2 = itab_v(iv)%iw(2)
@@ -182,50 +183,54 @@ subroutine divh_damp(vmt, dtm)
         enddo
 
      enddo
-     !$omp end parallel do
+     !$omp end do
 
   endif
 
   ! We are finished here if not doing higher-order divergence damping
 
-  if ( .not. (dodivdamp .and. (nl%divh_damp_level > 1) ) ) return
+  ! if ( .not. (dodivdamp .and. (nl%divh_damp_level > 1) ) ) return
+  if (dodivdamp .and. (nl%divh_damp_level > 1) ) then
 
-  ! Loop to compute laplacian of horizontal divergence
+     ! Loop to compute laplacian of horizontal divergence
 
-  do nn = 1, nl%divh_damp_level - 1
-     il = mod(nn-1,2)+1
-     ih = mod(nn  ,2)+1
+     do nn = 1, nl%divh_damp_level - 1
+        il = mod(nn-1,2)+1
+        ih = mod(nn  ,2)+1
 
-     !$omp parallel do private(iw)
-     do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
+        !$omp do private(iw)
+        do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
-        call laplacian2d(iw, div2d(:,:,il), div2d(:,iw,ih))
+           call laplacian2d(iw, div2d(:,:,il), div2d(:,iw,ih))
+
+        enddo
+        !$omp end do
+
+        if (iparallel == 1) then
+           call mpi_send_w(div2d(:,:,ih))
+           call mpi_recv_w(div2d(:,:,ih))
+        endif
+        call lbcopy_w(div2d(:,:,ih))
 
      enddo
-     !$omp end parallel do
 
-     if (iparallel == 1) then
-        call mpi_send_w(svara1=div2d(:,:,ih))
-        call mpi_recv_w(svara1=div2d(:,:,ih))
-     endif
-     call lbcopy_w(s1=div2d(:,:,ih))
+     ! Divergence damping momentum tendencies
 
-  enddo
+     !$omp do private(iv,iw1,iw2,k)
+     do j = 1,jtab_v(jtv_prog)%jend; iv = jtab_v(jtv_prog)%iv(j)
+        iw1 = itab_v(iv)%iw(1)
+        iw2 = itab_v(iv)%iw(2)
 
-  ! Divergence damping momentum tendencies
+        ! Damp (remove) horizontal divergence
+        do k = lpv(iv), mza
+           vmt(k,iv) = vmt(k,iv) + fdivh(k,iv) * (div2d(k,iw2,ih) - div2d(k,iw1,ih))
+        enddo
 
-  !$omp parallel do private(iv,iw1,iw2,k)
-  do j = 1,jtab_v(jtv_prog)%jend; iv = jtab_v(jtv_prog)%iv(j)
-     iw1 = itab_v(iv)%iw(1)
-     iw2 = itab_v(iv)%iw(2)
-
-     ! Damp (remove) horizontal divergence
-     do k = lpv(iv), mza
-        vmt(k,iv) = vmt(k,iv) + fdivh(k,iv) * (div2d(k,iw2,ih) - div2d(k,iw1,ih))
      enddo
+     !$omp end do nowait
 
-  enddo
-  !$omp end parallel do
+  endif
+  !$omp end parallel
 
 end subroutine divh_damp
 
@@ -328,7 +333,7 @@ subroutine vort_damp(vmt, dtm)
 
   endif  ! firstime
 
-  !$omp parallel private(vxbar,vybar,vzbar,fn)
+  !$omp parallel private(vxbar,vybar,vzbar,fn,nn,il,ih)
   !$omp do private(im,jv,iw,k,iv,vcm)
   do j = 1, jtab_m(jtm_prog)%jend; im = jtab_m(jtm_prog)%im(j)
 
@@ -371,8 +376,7 @@ subroutine vort_damp(vmt, dtm)
      enddo
 
   enddo
-  !$omp end do nowait
-  !$omp end parallel
+  !$omp end do
 
   if (iparallel == 1) then
      call mpi_send_m( rvara1=vort2d(:,:,1) )
@@ -382,7 +386,7 @@ subroutine vort_damp(vmt, dtm)
 
   if ( nl%vort_damp_level == 1 ) then
 
-     !$omp parallel do private(iv,iw1,iw2,im1,im2,k)
+     !$omp do private(iv,iw1,iw2,im1,im2,k)
      do j = 1,jtab_v(jtv_prog)%jend; iv = jtab_v(jtv_prog)%iv(j)
 
         iw1 = itab_v(iv)%iw(1); iw2 = itab_v(iv)%iw(2)
@@ -393,7 +397,7 @@ subroutine vort_damp(vmt, dtm)
         enddo
 
      enddo
-     !$omp end parallel do
+     !$omp end do
 
   else
 
@@ -401,13 +405,13 @@ subroutine vort_damp(vmt, dtm)
         il = mod(nn-1,2)+1
         ih = mod(nn  ,2)+1
 
-        !$omp parallel do private(im)
+        !$omp do private(im)
         do j = 1, jtab_m(jtm_prog)%jend; im = jtab_m(jtm_prog)%im(j)
 
            call laplacian_m(im, vort2d(:,:,il), vort2d(:,im,ih))
 
         enddo
-        !$omp end parallel do
+        !$omp end do
 
         if (iparallel == 1) then
            call mpi_send_m( rvara1=vort2d(:,:,ih) )
@@ -417,7 +421,7 @@ subroutine vort_damp(vmt, dtm)
 
      enddo
 
-     !$omp parallel do private(iv,iw1,iw2,im1,im2,ka,k)
+     !$omp do private(iv,iw1,iw2,im1,im2,ka,k)
      do j = 1,jtab_v(jtv_prog)%jend; iv = jtab_v(jtv_prog)%iv(j)
 
         iw1 = itab_v(iv)%iw(1); iw2 = itab_v(iv)%iw(2)
@@ -438,8 +442,9 @@ subroutine vort_damp(vmt, dtm)
         enddo
 
      enddo
-     !$omp end parallel do
+     !$omp end do nowait
 
   endif
+  !$omp end parallel
 
 end subroutine vort_damp

@@ -981,7 +981,7 @@ subroutine spawn_nest(iatmgrid)
            zemd(im) = real( zd * expansion )
 
         enddo
-        !$omp end do
+        !$omp end parallel do
 
      endif
 

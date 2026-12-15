@@ -11,11 +11,6 @@ module wrtv_rk
   real(r8), parameter :: xstg3(3) = [ onethird, 0.5_r8, 1.0_r8 ]
   real(r8), parameter :: xstg2(2) =           [ 0.5_r8, 1.0_r8 ]
 
-  ! MPI communication tags
-  integer, parameter :: itag_scpt  = 20
-  integer, parameter :: itag_gxyps = 21
-  integer, parameter :: itag_monot = 22
-
   ! Monotonic / positive-definite tolerances
   real, parameter :: eps0 = 1.e-32
   real, parameter :: eps1 = 3.e-07
@@ -118,9 +113,6 @@ subroutine prog_wrtv_rk()
   real, allocatable :: vxe0(:,:)
   real, allocatable :: vye0(:,:)
   real, allocatable :: vze0(:,:)
-
-! real :: gzps_th (mza), gzps_vx (mza), gzps_vy (mza), gzps_vz (mza)
-! real :: gzzps_th(mza), gzzps_vx(mza), gzzps_vy(mza), gzzps_vz(mza)
 
   real :: thilt_short(mza,mwa)
   real :: vmxet_short(mza,mwa)
@@ -408,7 +400,8 @@ subroutine prog_wrtv_rk()
 
      ! MAIN LOOP OVER W COLUMNS FOR UPDATING WM, WC, RHO, THIL, AND PRESS
 
-     !$omp parallel do private(iw)
+     !$omp parallel
+     !$omp do private(iw,k)
      do j = 1,jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
         ! Prognose vertical velocity, density, thil, and diagnose pressure
@@ -420,7 +413,7 @@ subroutine prog_wrtv_rk()
                             rho0, rth0, wmc0, vmca )
 
      enddo
-     !$omp end parallel do
+     !$omp end do
 
      ! MPI SEND/RECV and LBC copy of quantities needed for prog_v:
      ! PRESS, RHO, VMXET_SHORT, VMYET_SHORT, and VMZET_SHORT
@@ -431,19 +424,20 @@ subroutine prog_wrtv_rk()
         call mpi_recv_w(dvara1=press, dvara2=rho, &
                         rvara1=vmxet_rk, rvara2=vmyet_rk, rvara3=vmzet_rk)
      endif
-
-     call lbcopy_w(a1=vmxet_rk,  a2=vmyet_rk,  a3=vmzet_rk, &
-                   d1=rho,       d2=press)
+     if (mdomain > 1) then
+        call lbcopy_w(a1=vmxet_rk, a2=vmyet_rk, a3=vmzet_rk, &
+                      d1=rho,      d2=press)
+     endif
 
      ! MAIN LOOP OVER V POINTS TO UPDATE VMC AND VC
 
-     !$omp parallel do private(iv)
+     !$omp do private(iv)
      do j = 1,jtab_v(jtv_prog)%jend; iv = jtab_v(jtv_prog)%iv(j)
 
         call prog_v_begs(iv, dts, vmc0, vmxet_rk, vmyet_rk, vmzet_rk, vmt_short)
 
      enddo
-     !$omp end parallel do
+     !$omp end do
 
      ! MPI SEND/RECV and LBC of VC and VMC
 
@@ -451,11 +445,11 @@ subroutine prog_wrtv_rk()
         call mpi_send_v(rvara1=vmc, rvara2=vc)
         call mpi_recv_v(rvara1=vmc, rvara2=vc)
      endif
-     call lbcopy_v(vmc=vmc, vc=vc)
+     if (mdomain > 1) call lbcopy_v(vmc=vmc, vc=vc)
 
      ! UPDATE EARTH CARTESIAN VELOCITIES
 
-     !$omp parallel do private(iw)
+     !$omp do private(iw)
      do j = 1,jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
         if (lve2(iw) > 0) then
@@ -466,17 +460,17 @@ subroutine prog_wrtv_rk()
         call vel_t3d_hex(iw)
 
      enddo
-     !$omp end parallel do
+     !$omp end do
 
      ! Parallel send-recieve of Earth Cartesian velocities, W, and THIL
 
      if (iparallel == 1) then
-        call mpi_send_w(rvara1=vxe, rvara2=vye, rvara3=vze, &
-                        rvara4=wmc, rvara5=wc, rvara6=thil)
-        call mpi_recv_w(rvara1=vxe, rvara2=vye, rvara3=vze, &
-                        rvara4=wmc, rvara5=wc, rvara6=thil)
+        call mpi_send_w(vxe, vye, vze, wmc, wc, thil)
+        call mpi_recv_w(vxe, vye, vze, wmc, wc, thil)
      endif
-     call lbcopy_w(a1=vxe, a2=vye, a3=vze, a4=wmc, a5=wc, a6=thil)
+     if (mdomain > 1) call lbcopy_w(vxe, vye, vze, wmc, wc, thil)
+
+     !$omp end parallel
 
   enddo ! istage loop
 
@@ -952,12 +946,10 @@ subroutine fluxes_wrtv( scp, scp_upw, scp_upv, vmc, wmc, iorderh, i2d )
 
   use mem_grid,     only: mza, mwa, mva
   use mem_ijtabs,   only: jtab_v, jtab_w, jtv_wadj, jtw_prog
-  use misc_coms,    only: iparallel
+  use misc_coms,    only: iparallel, mdomain
   use grad_lib,     only: grad_t2d, grad_t2d_quadratic
-  use olam_mpi_atm, only: mpi_post_direct_recv_w, mpi_finish_direct_recv_w, &
-                          mpi_post_direct_send_w, mpi_finish_direct_send_w
+  use olam_mpi_atm, only: mpi_send_w, mpi_recv_w
   use obnd,         only: lbcopy_w
-! import,           only: itag_gxyps, iorderv
 
   implicit none
 
@@ -969,52 +961,53 @@ subroutine fluxes_wrtv( scp, scp_upw, scp_upv, vmc, wmc, iorderh, i2d )
   real,    intent(in)  :: vmc    (mza,mva)
 
   integer              :: j, iv, iw
-  real                 :: gxyps(mza,mwa,i2d)
+  real                 :: gxyps(mza,i2d,mwa)
 
   ! COMPUTE HORIZONTAL POLYNOMIAL RECONSTRUCTION COEFFICIENTS AT EACH W CELL
 
+  !$omp parallel
   if (iorderh > 1) then
-     if (iparallel == 1) call mpi_post_direct_recv_w(gxyps, itag_gxyps)
 
-     !$omp parallel do private(iw)
+     !$omp do private(iw)
      do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
         if (iorderh == 2) then
-           call grad_t2d(iw, scp, gxyps(:,iw,1), gxyps(:,iw,2))
+           call grad_t2d(iw, scp, gxyps(:,:,iw))
         elseif (iorderh == 3) then
-           call grad_t2d_quadratic(iw, scp, gxyps, bounded=.false.)
+           call grad_t2d_quadratic(iw, scp, gxyps(:,:,iw))
         endif
 
      enddo
-     !$omp end parallel do
+     !$omp end do
 
-     if (iparallel == 1) call mpi_post_direct_send_w(gxyps, itag_gxyps)
+     if (iparallel == 1) call mpi_send_w( r3dvara1=gxyps )
   endif
 
   ! COMPUTE UPWINDED TRACER CONCENTRATIONS AT EACH PRIMARY W FACE
 
-  !$omp parallel do private(iw)
+  !$omp do private(iw)
   do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
      call scalar_w_column( iw )
 
   enddo
-  !$omp end parallel do
+  !$omp end do
 
   ! COMPUTE UPWINDED TRACER CONCENTRATIONS AT EACH V FACE
 
-  if (iorderh > 1 .and. iparallel == 1) call mpi_finish_direct_recv_w(itag_gxyps)
-  call lbcopy_w( aa = gxyps )
+  if (iorderh > 1) then
+     if (iparallel == 1) call mpi_recv_w( r3dvara1=gxyps )
+     if (mdomain > 1)    call lbcopy_w  ( aa=gxyps )
+  endif
 
-  !$omp parallel do private(iv)
+  !$omp do private(iv)
   do j = 1, jtab_v(jtv_wadj)%jend; iv = jtab_v(jtv_wadj)%iv(j)
 
      call scalar_v_column( iv )
 
   enddo
-  !$omp end parallel do
-
-  if (iorderh > 1 .and. iparallel == 1) call mpi_finish_direct_send_w(itag_gxyps)
+  !$omp end do
+  !$omp end parallel
 
 
 contains
@@ -1025,7 +1018,6 @@ contains
     use mem_grid,   only: lpv, mza
     use mem_ijtabs, only: itab_v
     use mem_adv,    only: xx0_v, yy0_v, xy0_v
-!   import,         only: scp, scp_upv, vmc, gxyps, iorderh
 
     implicit none
 
@@ -1047,30 +1039,30 @@ contains
 
        do k = lpv(iv), mza
           scp1(k) = scp(k,iw1) &
-                  + itab_v(iv)%dxps(1) * gxyps(k,iw1,1) &
-                  + itab_v(iv)%dyps(1) * gxyps(k,iw1,2)
+                  + itab_v(iv)%dxps(1) * gxyps(k,1,iw1) &
+                  + itab_v(iv)%dyps(1) * gxyps(k,2,iw1)
 
           scp2(k) = scp(k,iw2) &
-                  + itab_v(iv)%dxps(2) * gxyps(k,iw2,1) &
-                  + itab_v(iv)%dyps(2) * gxyps(k,iw2,2)
+                  + itab_v(iv)%dxps(2) * gxyps(k,1,iw2) &
+                  + itab_v(iv)%dyps(2) * gxyps(k,2,iw2)
        enddo
 
     elseif (iorderh == 3) then
 
        do k = lpv(iv), mza
           scp1(k) = scp(k,iw1) &
-                  + itab_v(iv)%dxps(1) * gxyps(k,iw1,1) &
-                  + itab_v(iv)%dyps(1) * gxyps(k,iw1,2) &
-                  + xx0_v(1,iv)        * gxyps(k,iw1,3) &
-                  + xy0_v(1,iv)        * gxyps(k,iw1,4) &
-                  + yy0_v(1,iv)        * gxyps(k,iw1,5)
+                  + itab_v(iv)%dxps(1) * gxyps(k,1,iw1) &
+                  + itab_v(iv)%dyps(1) * gxyps(k,2,iw1) &
+                  + xx0_v(1,iv)        * gxyps(k,3,iw1) &
+                  + xy0_v(1,iv)        * gxyps(k,4,iw1) &
+                  + yy0_v(1,iv)        * gxyps(k,5,iw1)
 
           scp2(k) = scp(k,iw2)                          &
-                  + itab_v(iv)%dxps(2) * gxyps(k,iw2,1) &
-                  + itab_v(iv)%dyps(2) * gxyps(k,iw2,2) &
-                  + xx0_v(2,iv)        * gxyps(k,iw2,3) &
-                  + xy0_v(2,iv)        * gxyps(k,iw2,4) &
-                  + yy0_v(2,iv)        * gxyps(k,iw2,5)
+                  + itab_v(iv)%dxps(2) * gxyps(k,1,iw2) &
+                  + itab_v(iv)%dyps(2) * gxyps(k,2,iw2) &
+                  + xx0_v(2,iv)        * gxyps(k,3,iw2) &
+                  + xy0_v(2,iv)        * gxyps(k,4,iw2) &
+                  + yy0_v(2,iv)        * gxyps(k,5,iw2)
        enddo
 
     endif
@@ -1087,7 +1079,6 @@ contains
 
     use mem_grid,   only: lpw, mza
     use grad_lib,   only: grad_z_linear, grad_z_quadratic
-!   import,         only: scp, wmc, scp_upw, iorderv
 
     implicit none
 
@@ -1137,13 +1128,11 @@ subroutine fluxes_wrtv_monot( scp, scp0, sct, scp_upw, scp_upv, &
   use consts_coms,  only: r8
   use mem_grid,     only: mza, mwa, mva, lpv, lpw, volti
   use mem_ijtabs,   only: jtab_v, jtab_w, itab_v, jtv_wadj, jtw_prog
-  use misc_coms,    only: iparallel
-  use olam_mpi_atm, only: mpi_post_direct_recv_w, mpi_finish_direct_recv_w, &
-                          mpi_post_direct_send_w, mpi_finish_direct_send_w
+  use misc_coms,    only: iparallel, mdomain
+  use olam_mpi_atm, only: mpi_send_w, mpi_recv_w
   use grad_lib,     only: grad_t2d, grad_t2d_quadratic
   use obnd,         only: lbcopy_w
-! import,           only: itag_gxyps, iorderv, centered_monot, itag_scpt, &
-!                         itag_gxyps, itag_monot, onep, eps0, eps1
+
   implicit none
 
   integer,  intent(in)  :: iorderh, i2d
@@ -1162,21 +1151,15 @@ subroutine fluxes_wrtv_monot( scp, scp0, sct, scp_upw, scp_upv, &
   real    :: scale
 
   real :: scpt       (mza,mwa)
-  real :: scale_inout(mza,mwa,2)
-  real :: gxyps      (mza,mwa,i2d)
+  real :: scale_inout(mza,2  ,mwa)
+  real :: gxyps      (mza,i2d,mwa)
   real :: sfluxvh    (mza,mva)
   real :: scp_hiv    (mza,mva)
   real :: sfluxwh    (mza,mwa)
   real :: scp_hiw    (mza,mwa)
 
-  if (iparallel == 1) then
-     call      mpi_post_direct_recv_w(scpt,        itag_scpt)
-     if (iorderh > 1) &
-          call mpi_post_direct_recv_w(gxyps,       itag_gxyps)
-     call      mpi_post_direct_recv_w(scale_inout, itag_monot)
-  endif
-
-  !$omp parallel do private(iw,k)
+  !$omp parallel
+  !$omp do private(iw,k)
   do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
      do k = lpw(iw), mza
@@ -1184,108 +1167,106 @@ subroutine fluxes_wrtv_monot( scp, scp0, sct, scp_upw, scp_upv, &
      enddo
 
   enddo
-  !$omp end parallel do
+  !$omp end do
 
-  if (iparallel == 1) call mpi_post_direct_send_w(scpt, itag_scpt)
+  if (iparallel == 1) call mpi_send_w(scpt)
 
   ! COMPUTE HORIZONTAL POLYNOMIAL RECONSTRUCTION COEFFICIENTS AT EACH W CELL
 
   if (iorderh > 1) then
 
-     !$omp parallel do private(iw)
+     !$omp do private(iw)
      do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
         if (iorderh == 2) then
-           call grad_t2d(iw, scp, gxyps(:,iw,1), gxyps(:,iw,2))
+           call grad_t2d(iw, scp, gxyps(:,:,iw))
         elseif (iorderh == 3) then
-           call grad_t2d_quadratic(iw, scp, gxyps)
+           call grad_t2d_quadratic(iw, scp, gxyps(:,:,iw), bounded=.false.)
         endif
 
      enddo
-     !$omp end parallel do
+     !$omp end do
 
-     if (iparallel == 1) call mpi_post_direct_send_w(gxyps, itag_gxyps)
+  endif
+
+  if (iparallel == 1) call mpi_recv_w(scpt)
+  if (mdomain > 1)    call lbcopy_w  (scpt)
+
+  if (iorderh > 1) then
+     if (iparallel == 1) call mpi_send_w( r3dvara1=gxyps )
   endif
 
   ! COMPUTE UPWINDED TRACER CONCENTRATIONS AT EACH PRIMARY W FACE
 
-  if (iparallel == 1) call mpi_finish_direct_recv_w(itag_scpt)
-
-  !$omp parallel do private(iw)
+  !$omp do private(iw)
   do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
      call scalar_wflux_monot( iw )
 
   enddo
-  !$omp end parallel do
+  !$omp end do
 
   ! COMPUTE UPWINDED TRACER CONCENTRATIONS AT EACH V FACE
 
-  if (iorderh > 1 .and. iparallel == 1) call mpi_finish_direct_recv_w(itag_gxyps)
-  call lbcopy_w( aa = gxyps )
+  if (iorderh > 1) then
+     if (iparallel == 1) call mpi_recv_w( r3dvara1=gxyps )
+     if (mdomain > 1)    call lbcopy_w  ( aa=gxyps )
+  endif
 
-  !$omp parallel do private(iv)
+  !$omp do private(iv)
   do j = 1, jtab_v(jtv_wadj)%jend; iv = jtab_v(jtv_wadj)%iv(j)
 
      call scalar_vflux_monot( iv )
 
   enddo
-  !$omp end parallel do
-
-  if (iorderh > 1 .and. iparallel == 1) call mpi_finish_direct_send_w(itag_gxyps)
+  !$omp end do
 
   ! COMPUTE_FLUX_LIMITER
 
-  !$omp parallel do private(iw)
+  !$omp do private(iw)
   do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
      call scalar_monot_limiter( iw )
 
   enddo
-  !$omp end parallel do
+  !$omp end do
 
-  if (iparallel == 1) call mpi_post_direct_send_w(scale_inout, itag_monot)
+  if (iparallel == 1) call mpi_send_w( r3dvara1=scale_inout )
 
   ! APPLY FLUX RENORMALIZATION TO VERTICAL FLUXES
 
-  !$omp parallel do private(iw,k,scale)
+  !$omp do private(iw,k,scale)
   do j = 1, jtab_w(jtw_prog)%jend; iw = jtab_w(jtw_prog)%iw(j)
 
      do k = lpw(iw), mza-1
-        scale = min( scale_inout(k+1,iw,1), scale_inout(k,iw,2) )
-        if (sfluxwh(k,iw) < 0.) scale = min( scale_inout(k,iw,1), scale_inout(k+1,iw,2))
+        scale = min( scale_inout(k+1,1,iw), scale_inout(k,2,iw) )
+        if (sfluxwh(k,iw) < 0.) scale = min( scale_inout(k,1,iw), scale_inout(k+1,2,iw))
         scp_upw(k,iw) = scp_upw(k,iw) + scp_hiw(k,iw) * scale
      enddo
 
   enddo
-  !$omp end parallel do
+  !$omp end do
 
   ! APPLY FLUX RENORMALIZATION TO HORIZONTAL FLUXES
 
-  if (iparallel == 1) call mpi_finish_direct_recv_w(itag_monot)
-  call lbcopy_w( aa=scale_inout )
+  if (iparallel == 1) call mpi_recv_w( r3dvara1=scale_inout )
+  if (mdomain > 1)    call lbcopy_w  ( aa=scale_inout )
 
-  !$omp parallel do private(iv,iw1,iw2,k,scale)
+  !$omp do private(iv,iw1,iw2,k,scale)
   do j = 1, jtab_v(jtv_wadj)%jend; iv = jtab_v(jtv_wadj)%iv(j)
 
      iw1 = itab_v(iv)%iw(1)
      iw2 = itab_v(iv)%iw(2)
 
      do k = lpv(iv), mza
-        scale = min( scale_inout(k,iw2,1), scale_inout(k,iw1,2) )
-        if (sfluxvh(k,iv) < 0.) scale = min( scale_inout(k,iw1,1), scale_inout(k,iw2,2) )
+        scale = min( scale_inout(k,1,iw2), scale_inout(k,2,iw1) )
+        if (sfluxvh(k,iv) < 0.) scale = min( scale_inout(k,1,iw1), scale_inout(k,2,iw2) )
         scp_upv(k,iv) = scp_upv(k,iv) + scp_hiv(k,iv) * scale
      enddo
 
   enddo
-  !$omp end parallel do
-
-  if (iparallel == 1) then
-     call      mpi_finish_direct_send_w(itag_scpt)
-     if (iorderh > 1) &
-          call mpi_finish_direct_send_w(itag_gxyps)
-     call      mpi_finish_direct_send_w(itag_monot)
-  endif
+  !$omp end do nowait
+  !$omp end parallel
 
 
 contains
@@ -1296,8 +1277,7 @@ contains
     use mem_grid,   only: lpv, mza
     use mem_ijtabs, only: itab_v
     use mem_adv,    only: xx0_vu, yy0_vu, xy0_vu
-!   import,         only: scp, scpt, scp_upv, scp_hiv, vmca, sfluxvh, gxyps, &
-!                         iorderh, centered_monot
+
     implicit none
 
     integer, intent(in) :: iv
@@ -1327,30 +1307,30 @@ contains
 
        do k = lpv(iv), mza
           scp1(k) = scp(k,iw1) &
-                  + itab_v(iv)%dxps(1) * gxyps(k,iw1,1) &
-                  + itab_v(iv)%dyps(1) * gxyps(k,iw1,2)
+                  + itab_v(iv)%dxps(1) * gxyps(k,1,iw1) &
+                  + itab_v(iv)%dyps(1) * gxyps(k,2,iw1)
 
           scp2(k) = scp(k,iw2) &
-                  + itab_v(iv)%dxps(2) * gxyps(k,iw2,1) &
-                  + itab_v(iv)%dyps(2) * gxyps(k,iw2,2)
+                  + itab_v(iv)%dxps(2) * gxyps(k,1,iw2) &
+                  + itab_v(iv)%dyps(2) * gxyps(k,2,iw2)
        enddo
 
     elseif (iorderh == 3) then
 
        do k = lpv(iv), mza
           scp1(k) = scp(k,iw1) &
-                  + itab_v(iv)%dxps(1) * gxyps(k,iw1,1) &
-                  + itab_v(iv)%dyps(1) * gxyps(k,iw1,2) &
-                  + xx0_vu(1,iv)       * gxyps(k,iw1,3) &
-                  + xy0_vu(1,iv)       * gxyps(k,iw1,4) &
-                  + yy0_vu(1,iv)       * gxyps(k,iw1,5)
+                  + itab_v(iv)%dxps(1) * gxyps(k,1,iw1) &
+                  + itab_v(iv)%dyps(1) * gxyps(k,2,iw1) &
+                  + xx0_vu(1,iv)       * gxyps(k,3,iw1) &
+                  + xy0_vu(1,iv)       * gxyps(k,4,iw1) &
+                  + yy0_vu(1,iv)       * gxyps(k,5,iw1)
 
           scp2(k) = scp(k,iw2)                          &
-                  + itab_v(iv)%dxps(2) * gxyps(k,iw2,1) &
-                  + itab_v(iv)%dyps(2) * gxyps(k,iw2,2) &
-                  + xx0_vu(2,iv)       * gxyps(k,iw2,3) &
-                  + xy0_vu(2,iv)       * gxyps(k,iw2,4) &
-                  + yy0_vu(2,iv)       * gxyps(k,iw2,5)
+                  + itab_v(iv)%dxps(2) * gxyps(k,1,iw2) &
+                  + itab_v(iv)%dyps(2) * gxyps(k,2,iw2) &
+                  + xx0_vu(2,iv)       * gxyps(k,3,iw2) &
+                  + xy0_vu(2,iv)       * gxyps(k,4,iw2) &
+                  + yy0_vu(2,iv)       * gxyps(k,5,iw2)
        enddo
 
     endif
@@ -1382,8 +1362,7 @@ contains
 
     use mem_grid,   only: lpw, lpv, mza, volti, arw
     use grad_lib,   only: grad_z_linear, grad_z_quadratic
-!   import,         only: scp, scpt, scp_upw, scp_hiw, sfluxwh, wmc, &
-!                         centered_monot, iorderv
+
     implicit none
 
     integer, intent(in) :: iw
@@ -1452,8 +1431,7 @@ contains
 
     use mem_grid,   only: lpw, lpv, mza, volti, arw
     use mem_ijtabs, only: itab_w
-!   import,         only: scp, scpt, vmca, wmc, scp_upv, scp_upw, scp_hiv, scp_hiw, &
-!                         sfluxvh, sfluxwh, scale_inout, rho, dtr, onep, eps0, eps1
+
     implicit none
 
     integer, intent(in) :: iw
@@ -1546,8 +1524,8 @@ contains
         sc_in  = max(rhos(k) * smax(k) - (rscp_low + epsr) - eps0, 0.)
         sc_out = min(rhos(k) * smin(k) - (rscp_low - epsr) + eps0, 0.)
 
-        scale_inout(k,iw,1) = min(1., sc_in  / max(flux_in , 0.01*sc_in ) )
-        scale_inout(k,iw,2) = min(1., sc_out / min(flux_out, 0.01*sc_out) )
+        scale_inout(k,1,iw) = min(1., sc_in  / max(flux_in , 0.01*sc_in ) )
+        scale_inout(k,2,iw) = min(1., sc_out / min(flux_out, 0.01*sc_out) )
      enddo
 
    end subroutine scalar_monot_limiter

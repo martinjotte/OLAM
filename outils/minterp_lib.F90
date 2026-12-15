@@ -1161,8 +1161,8 @@ subroutine interp_column_1(npts, wts, nlevin, nlevout, fieldin, fieldout, docomm
   endif
 
   if (dompi) then
-     call mpi_send_w(svara1=fieldin)
-     call mpi_recv_w(svara1=fieldin)
+     call mpi_send_w(fieldin)
+     call mpi_recv_w(fieldin)
   endif
 
   !$omp parallel do private(ipt,im,kout,kin)
@@ -1227,8 +1227,8 @@ subroutine interp_column_2(n1, n2, wts, nlevin, nlevout, fieldin, fieldout, doco
   endif
 
   if (dompi) then
-     call mpi_send_w(svara1=fieldin)
-     call mpi_recv_w(svara1=fieldin)
+     call mpi_send_w(fieldin)
+     call mpi_recv_w(fieldin)
   endif
 
   !$omp parallel do collapse(2) private(j,i,im,kout,kin)

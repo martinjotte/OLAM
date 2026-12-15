@@ -27,8 +27,8 @@ subroutine interp_htw_ll(npts,iws_loc,wts_loc,nlevin,nlevout,field,field_ll)
   endif
 
   if (iparallel == 1) then
-     call mpi_send_w(svara1=field)
-     call mpi_recv_w(svara1=field)
+     call mpi_send_w(field)
+     call mpi_recv_w(field)
   endif
 
   !$omp parallel do private (kout,kin)
